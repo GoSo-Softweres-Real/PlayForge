@@ -1,0 +1,61 @@
+{
+  "name": "playforge",
+  "version": "1.0.0",
+  "description": "PlayForge — a neon arcade gaming platform with playable mini games, online battles, friends, QR invites and leaderboards.",
+  "main": "desktop/main.js",
+  "author": "PlayForge",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "node server/start.js",
+    "dev": "node server/start.js",
+    "desktop": "electron .",
+    "assets": "node scripts/generate-assets.js",
+    "test": "node tests/integration.test.js",
+    "dist:win": "electron-builder --win portable",
+    "dist:android": "node scripts/build-apk.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "sharp": "^0.34.2",
+    "socket.io-client": "^4.8.4"
+  },
+  "build": {
+    "appId": "com.playforge.app",
+    "productName": "PlayForge",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "desktop/**/*",
+      "server/**/*",
+      "web/**/*",
+      "build/icon.png",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "PlayForge-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "PlayForge-${version}.exe",
+      "requestExecutionLevel": "user"
+    }
+  }
+}

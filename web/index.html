@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070812" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="PlayForge — a neon arcade with playable mini games, online battles, friends, QR invites and leaderboards." />
+  <title>PlayForge — Neon Arcade</title>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+    <span class="grid-glow"></span>
+  </div>
+
+  <div id="boot" class="boot">
+    <div class="boot-mark" aria-hidden="true">
+      <span class="boot-ring"></span>
+      <span class="boot-bolt">⚡</span>
+    </div>
+    <div class="boot-name">PLAY<span>FORGE</span></div>
+    <div class="boot-bar"><span></span></div>
+    <p class="boot-text">Heating the arcade…</p>
+  </div>
+
+  <div id="app" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#/" aria-label="PlayForge home">
+        <span class="brand-mark" aria-hidden="true">⚡</span>
+        <span class="brand-word">PLAY<em>FORGE</em></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Main navigation"></nav>
+      <div class="sidebar-foot">
+        <a class="side-card daily-mini" href="#/wallet" style="text-decoration:none">
+          <span class="daily-mini-icon">??</span>
+          <span class="daily-mini-copy">
+            <strong>PlayForge Wallet</strong>
+            <small>Coins, points & cards</small>
+          </span>
+        </a>
+        <button class="side-card daily-mini" id="daily-mini" type="button">
+          <span class="daily-mini-icon">??</span>
+          <span class="daily-mini-copy">
+            <strong>Daily reward</strong>
+            <small data-daily-text>Tap to claim</small>
+          </span>
+          <span class="daily-dot" data-daily-dot></span>
+        </button>
+        <div class="side-links">
+          <button class="linklike" data-open-settings type="button">Settings</button>
+          <span>·</span>
+          <button class="linklike" data-open-qr type="button">My QR</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" type="button">
+          <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="topbar-brand">
+          <span class="brand-mark small" aria-hidden="true">⚡</span>
+          <span class="brand-word small">PLAY<em>FORGE</em></span>
+        </div>
+        <button class="search-trigger" id="search-trigger" type="button">
+          <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.7 4.7"/></svg>
+          <span>Search games &amp; players</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <div class="topbar-actions">
+          <button class="icon-btn" data-open-scanner aria-label="Scan QR code" type="button">
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M7.5 12h9"/></svg>
+          </button>
+          <button class="icon-btn" id="notify-btn" aria-label="Notifications" type="button">
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg>
+            <span class="dot-badge" id="notify-dot" hidden></span>
+          </button>
+          <button class="icon-btn" data-sound-toggle aria-label="Toggle sound" title="Mute sound" type="button"></button>
+          <button class="user-chip" id="user-chip" type="button" aria-label="Your profile"></button>
+        </div>
+      </header>
+
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+
+    <nav class="tabbar" id="tabbar" aria-label="Primary"></nav>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div id="modal-root"></div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="vendor/jsQR.js"></script>
+  <script src="vendor/socket.io.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

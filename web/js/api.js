@@ -1,0 +1,540 @@
+import { ACHIEVEMENTS, ACHIEVEMENT_MAP, AVATARS, COLORS, GAMES } from './data.js';
+import { levelFromXp, rankFromWins, pick } from './util.js';
+
+const TOKEN_KEY = 'pf_token';
+const SERVER_KEY = 'pf_server';
+const LOCAL_PROFILE_KEY = 'pf_local_profile';
+
+export class ApiError extends Error {
+  constructor(message, status = 0, code = '') {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function normalizeServer(url) {
+  let value = String(url || '').trim();
+  if (!value) return '';
+  if (!/^https?:\/\//i.test(value)) value = 'http://' + value;
+  value = value.replace(/\/+$/, '');
+  if (value.endsWith('/index.html')) value = value.slice(0, -11);
+  return value;
+}
+
+function detectBase() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const override = params.get('server');
+    if (override) localStorage.setItem(SERVER_KEY, normalizeServer(override));
+  } catch {}
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const host = location.hostname;
+    if (host && !/appassets\.androidplatform\.net$/i.test(host)) return location.origin;
+  }
+  return normalizeServer(localStorage.getItem(SERVER_KEY) || '');
+}
+
+function dateKey(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+
+function emptyStats() {
+  return { total: { wins: 0, losses: 0, draws: 0, matches: 0 }, games: {} };
+}
+
+function emptyGameStats() {
+  return { plays: 0, wins: 0, losses: 0, draws: 0, best: 0, lastPlayed: 0 };
+}
+
+class LocalProfile {
+  constructor() {
+    this.load();
+  }
+
+  load() {
+    try {
+      const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
+      this.data = raw ? JSON.parse(raw) : null;
+    } catch {
+      this.data = null;
+    }
+    if (this.data) {
+      this.data.stats = this.data.stats || emptyStats();
+      this.data.stats.total = this.data.stats.total || { wins: 0, losses: 0, draws: 0, matches: 0 };
+      this.data.stats.games = this.data.stats.games || {};
+      this.data.achievements = this.data.achievements || {};
+      this.data.daily = this.data.daily || { date: '', streak: 0 };
+      this.data.matches = this.data.matches || [];
+    }
+  }
+
+  save() {
+    if (this.data) localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(this.data));
+  }
+
+  exists() {
+    return !!this.data;
+  }
+
+  create(username) {
+    const name = String(username || '').trim().slice(0, 20) || 'Arcade Hero';
+    this.data = {
+      id: 'local_' + Math.random().toString(36).slice(2, 9),
+      username: name,
+      email: '',
+      avatar: pick(AVATARS),
+      color: pick(COLORS),
+      bio: 'Playing offline. Connect a server to challenge the world.',
+      title: 'Offline Rookie',
+      xp: 0,
+      coins: 100,
+      createdAt: Date.now(),
+      lastSeen: Date.now(),
+      friends: [],
+      stats: emptyStats(),
+      achievements: {},
+      daily: { date: '', streak: 0 },
+      matches: [],
+      offline: true
+    };
+    this.save();
+    return this.data;
+  }
+
+  publicSelf() {
+    if (!this.data) return null;
+    const lvl = levelFromXp(this.data.xp);
+    return {
+      ...this.data,
+      level: lvl.level,
+      levelInto: lvl.into,
+      levelNeed: lvl.need,
+      rank: rankFromWins(this.data.stats.total.wins),
+      online: false,
+      achievements: Object.keys(this.data.achievements || {})
+    };
+  }
+
+  award(xp, coins) {
+    const before = levelFromXp(this.data.xp).level;
+    this.data.xp = Math.max(0, this.data.xp + xp);
+    this.data.coins = Math.max(0, this.data.coins + coins);
+    const after = levelFromXp(this.data.xp).level;
+    this.save();
+    return { xp, coins, levelBefore: before, levelAfter: after, levelUp: after > before };
+  }
+
+  checkAchievements(ctx = {}) {
+    const p = this.data;
+    const unlocked = [];
+    const have = (id) => !!p.achievements[id];
+    const give = (id) => {
+      p.achievements[id] = Date.now();
+      unlocked.push(ACHIEVEMENT_MAP[id]);
+    };
+    const total = p.stats.total;
+    if (!have('first_win') && total.wins >= 1) give('first_win');
+    if (!have('wins_5') && total.wins >= 5) give('wins_5');
+    if (!have('wins_25') && total.wins >= 25) give('wins_25');
+    if (!have('wins_100') && total.wins >= 100) give('wins_100');
+    if (!have('play_10') && total.matches >= 10) give('play_10');
+    if (!have('play_all') && GAMES.every((g) => (p.stats.games[g.id]?.plays || 0) > 0)) give('play_all');
+    const lvl = levelFromXp(p.xp).level;
+    if (!have('level_5') && lvl >= 5) give('level_5');
+    if (!have('level_10') && lvl >= 10) give('level_10');
+    if (!have('snake_500') && (p.stats.games.snake?.best || 0) >= 500) give('snake_500');
+    if (!have('g2048_2048') && ((p.stats.games.g2048?.best || 0) >= 2048 || ctx.tile2048)) give('g2048_2048');
+    if (!have('trivia_perfect') && (p.stats.games.trivia?.best || 0) >= 10) give('trivia_perfect');
+    if (!have('memory_fast') && ctx.achievement === 'memory_fast') give('memory_fast');
+    if (!have('reaction_250') && ctx.achievement === 'reaction_250') give('reaction_250');
+    if (!have('daily_7') && (p.daily.streak || 0) >= 7) give('daily_7');
+    if (unlocked.length) {
+      let coins = 0;
+      let xp = 0;
+      for (const a of unlocked) {
+        coins += a.coins || 0;
+        xp += a.xp || 0;
+      }
+      this.award(xp, coins);
+      this.save();
+    }
+    return unlocked.filter(Boolean);
+  }
+
+  record(gameId, outcome, score) {
+    const p = this.data;
+    p.stats.total.matches += 1;
+    if (outcome === 'win') p.stats.total.wins += 1;
+    else if (outcome === 'loss') p.stats.total.losses += 1;
+    else if (outcome === 'draw') p.stats.total.draws += 1;
+    const gs = p.stats.games[gameId] || emptyGameStats();
+    gs.plays += 1;
+    gs.lastPlayed = Date.now();
+    if (outcome === 'win') gs.wins += 1;
+    else if (outcome === 'loss') gs.losses += 1;
+    else if (outcome === 'draw') gs.draws += 1;
+    if (Number.isFinite(score) && score > (gs.best || 0)) gs.best = Math.floor(score);
+    p.stats.games[gameId] = gs;
+    p.lastSeen = Date.now();
+    this.save();
+    return gs;
+  }
+}
+
+class Api {
+  constructor() {
+    this.base = detectBase();
+    this.token = localStorage.getItem(TOKEN_KEY) || '';
+    this.mode = this.base ? 'online' : 'offline';
+    this.local = new LocalProfile();
+    this.health = null;
+  }
+
+  setBase(url) {
+    this.base = normalizeServer(url);
+    if (this.base) localStorage.setItem(SERVER_KEY, this.base);
+    else localStorage.removeItem(SERVER_KEY);
+    return this.base;
+  }
+
+  setToken(token) {
+    this.token = token || '';
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+
+  clearToken() {
+    this.setToken('');
+  }
+
+  goOffline() {
+    this.mode = 'offline';
+  }
+
+  goOnline() {
+    this.mode = 'online';
+  }
+
+  async request(path, options = {}) {
+    if (!this.base) throw new ApiError('No server connected.', 0, 'offline');
+    const method = options.method || 'GET';
+    const headers = {};
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (this.token) headers.Authorization = 'Bearer ' + this.token;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), options.timeout || 15000);
+    let response;
+    try {
+      response = await fetch(this.base + path, {
+        method,
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+    } catch (err) {
+      clearTimeout(timeout);
+      throw new ApiError(
+        err.name === 'AbortError' ? 'The server took too long to respond.' : 'Cannot reach the PlayForge server.',
+        0,
+        'network'
+      );
+    }
+    clearTimeout(timeout);
+    const text = await response.text();
+    let data = {};
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = { error: 'Unexpected server response.' };
+      }
+    }
+    if (!response.ok) {
+      if (response.status === 401) this.clearToken();
+      throw new ApiError(data.error || 'Request failed (' + response.status + ').', response.status, 'http');
+    }
+    return data;
+  }
+
+  async checkHealth() {
+    if (!this.base) return { ok: false, reason: 'offline' };
+    try {
+      const data = await this.request('/api/health', { timeout: 5000 });
+      this.health = data;
+      return { ok: true, data };
+    } catch (err) {
+      return { ok: false, reason: err.message, error: err };
+    }
+  }
+
+  // ---------- online auth ----------
+  async login(login, password) {
+    const data = await this.request('/api/auth/login', { method: 'POST', body: { login, password } });
+    this.setToken(data.token);
+    this.mode = 'online';
+    return data;
+  }
+
+  async register(payload) {
+    const data = await this.request('/api/auth/register', { method: 'POST', body: payload });
+    this.setToken(data.token);
+    this.mode = 'online';
+    return data;
+  }
+
+  async me() {
+    if (this.mode === 'offline') {
+      if (!this.local.exists()) throw new ApiError('No offline profile yet.');
+      return { user: this.local.publicSelf() };
+    }
+    return this.request('/api/auth/me');
+  }
+
+  async logout() {
+    if (this.mode === 'online' && this.base && this.token) {
+      try {
+        await this.request('/api/auth/logout', { method: 'POST' });
+      } catch {}
+    }
+    this.clearToken();
+  }
+
+  continueOffline(name) {
+    if (!this.local.exists() || name) this.local.create(name || this.local.data?.username);
+    this.mode = 'offline';
+    return { user: this.local.publicSelf() };
+  }
+
+  localExists() {
+    return this.local.exists();
+  }
+
+  localName() {
+    return this.local.data?.username || '';
+  }
+
+  async updateProfile(patch) {
+    if (this.mode === 'offline') {
+      Object.assign(this.local.data, patch);
+      this.local.save();
+      return { user: this.local.publicSelf() };
+    }
+    return this.request('/api/me', { method: 'PATCH', body: patch });
+  }
+
+  // ---------- social ----------
+  async friends() {
+    if (this.mode === 'offline') return { friends: [], incoming: [], outgoing: [] };
+    return this.request('/api/friends');
+  }
+
+  async searchUsers(q) {
+    if (this.mode === 'offline') return { results: [] };
+    return this.request('/api/users/search?q=' + encodeURIComponent(q));
+  }
+
+  async userProfile(username) {
+    if (this.mode === 'offline') {
+      if (username === this.local.data?.username) {
+        return { user: this.local.publicSelf(), relationship: 'self', recent: [] };
+      }
+      throw new ApiError('Profiles need a server connection.');
+    }
+    return this.request('/api/users/' + encodeURIComponent(username));
+  }
+
+  async sendFriendRequest(username) {
+    if (this.mode === 'offline') throw new ApiError('Connect to a PlayForge server to add friends.');
+    return this.request('/api/friends/request', { method: 'POST', body: { username } });
+  }
+
+  async respondFriend(requestId, accept) {
+    if (this.mode === 'offline') throw new ApiError('Connect to a server first.');
+    return this.request('/api/friends/respond', { method: 'POST', body: { requestId, accept } });
+  }
+
+  async removeFriend(id) {
+    if (this.mode === 'offline') throw new ApiError('Connect to a server first.');
+    return this.request('/api/friends/' + encodeURIComponent(id), { method: 'DELETE' });
+  }
+
+  async matches(limit = 20) {
+    if (this.mode === 'offline') return { matches: this.local.data?.matches || [] };
+    return this.request('/api/matches/me?limit=' + limit);
+  }
+
+  // ---------- progression ----------
+  async soloResult(gameId, outcome, score, meta = {}) {
+    if (this.mode === 'offline') {
+      const profile = this.local;
+      if (!profile.exists()) throw new ApiError('No offline profile.');
+      profile.record(gameId, outcome, score);
+      const xp = outcome === 'win' ? 30 : outcome === 'draw' ? 15 : outcome === 'score' ? 16 : 8;
+      const coins = outcome === 'win' ? 12 : outcome === 'draw' ? 6 : outcome === 'score' ? 8 : 3;
+      const reward = profile.award(xp, coins);
+      const ctx = {};
+      if (gameId === 'memory' && Number(meta.time) > 0 && Number(meta.time) < 45) ctx.achievement = 'memory_fast';
+      if (gameId === 'reaction' && Number(meta.reactionMs) > 0 && Number(meta.reactionMs) < 250) ctx.achievement = 'reaction_250';
+      if (gameId === 'g2048' && Number(meta.tile) >= 2048) ctx.tile2048 = true;
+      const achievements = profile.checkAchievements(ctx);
+      const user = profile.publicSelf();
+      return {
+        user,
+        reward,
+        achievements,
+        best: user.stats.games[gameId]?.best || 0
+      };
+    }
+    return this.request('/api/solo/result', { method: 'POST', body: { gameId, outcome, score, meta } });
+  }
+
+  async leaderboard(gameId = 'xp', scope = 'global') {
+    if (this.mode === 'offline') {
+      const user = this.local.publicSelf();
+      if (!user) return { rows: [], metric: gameId === 'xp' ? 'xp' : 'best' };
+      const value = gameId === 'xp' ? user.xp : user.stats.games?.[gameId]?.best || 0;
+      return {
+        gameId,
+        scope,
+        metric: gameId === 'xp' ? 'xp' : 'best',
+        rows: [{ position: 1, value, extra: null, user }]
+      };
+    }
+    return this.request('/api/leaderboard?game=' + encodeURIComponent(gameId) + '&scope=' + scope);
+  }
+
+  async dailyStatus() {
+    if (this.mode === 'offline') {
+      const p = this.local.data;
+      const today = dateKey();
+      return {
+        available: p.daily.date !== today,
+        claimedToday: p.daily.date === today,
+        streak: p.daily.streak || 0,
+        lastClaimed: p.daily.date || null
+      };
+    }
+    return this.request('/api/daily');
+  }
+
+  async claimDaily() {
+    if (this.mode === 'offline') {
+      const p = this.local.data;
+      const today = dateKey();
+      if (p.daily.date === today) throw new ApiError('Already claimed today.');
+      const yesterday = dateKey(new Date(Date.now() - 86400000));
+      p.daily.streak = p.daily.date === yesterday ? (p.daily.streak || 0) + 1 : 1;
+      p.daily.date = today;
+      const coins = 40 + Math.min(p.daily.streak, 7) * 10;
+      const reward = this.local.award(20, coins);
+      const achievements = this.local.checkAchievements();
+      return {
+        ok: true,
+        coins,
+        xp: 20,
+        streak: p.daily.streak,
+        reward,
+        achievements,
+        user: this.local.publicSelf()
+      };
+    }
+    return this.request('/api/daily/claim', { method: 'POST' });
+  }
+
+  async achievements() {
+    if (this.mode === 'offline') {
+      const user = this.local.publicSelf();
+      return {
+        definitions: ACHIEVEMENTS.map((a) => ({
+          ...a,
+          unlocked: !!user.achievements.includes(a.id),
+          unlockedAt: user.achievements.includes(a.id) ? 1 : null
+        })),
+        unlocked: user.achievements.length,
+        total: ACHIEVEMENTS.length
+      };
+    }
+    return this.request('/api/achievements');
+  }
+
+  async meta() {
+    if (this.mode === 'offline') {
+      return {
+        achievements: ACHIEVEMENTS,
+        avatars: AVATARS,
+        colors: COLORS,
+        onlineGames: GAMES.filter((g) => g.online).map((g) => g.id),
+        soloGames: GAMES.filter((g) => g.solo).map((g) => g.id)
+      };
+    }
+    return this.request('/api/meta');
+  }
+
+  async config() {
+    if (this.mode === 'offline') {
+      return {
+        serverName: 'PlayForge Offline',
+        version: '1.0.0',
+        registrationOpen: false,
+        avatars: AVATARS,
+        colors: COLORS,
+        onlineGames: [],
+        soloGames: GAMES.filter((g) => g.solo).map((g) => g.id)
+      };
+    }
+    return this.request('/api/config');
+  }
+
+  async changePassword(currentPassword, newPassword) {
+    if (this.mode === 'offline') throw new ApiError('Password changes require a server account.');
+    return this.request('/api/auth/password', { method: 'POST', body: { currentPassword, newPassword } });
+  }
+
+  async createRecoveryCode() {
+    if (this.mode === 'offline') throw new ApiError('Recovery codes require a server account.');
+    return this.request('/api/auth/recovery/create', { method: 'POST' });
+  }
+
+  async resetPassword(login, recoveryCode, newPassword) {
+    if (this.mode === 'offline') throw new ApiError('Connect to a server to reset a password.');
+    return this.request('/api/auth/recovery/reset', { method: 'POST', body: { login, recoveryCode, newPassword } });
+  }
+
+  async exportAccount() {
+    if (this.mode === 'offline') {
+      return { exportedAt: new Date().toISOString(), profile: this.local.publicSelf(), stats: this.local.data?.stats || {}, achievements: this.local.data?.achievements || {}, friends: [], matches: this.local.data?.matches || [] };
+    }
+    return this.request('/api/account/export');
+  }
+
+  async wallet() { return this.mode === 'offline' ? { coins: this.local.data?.coins||0, forgePoints: this.local.data?.forgePoints||0, cards: this.local.data?.cards||[], transactions: this.local.data?.walletTx||[], catalog: [] } : this.request('/api/wallet'); }
+  async buyCard(cardId, currency='coins') { if (this.mode==='offline') throw new ApiError('Wallet requires a server account.'); return this.request('/api/wallet/buy-card', { method:'POST', body:{ cardId, currency } }); }
+  async shop() { return this.mode === 'offline' ? { items: [], coins: this.local.data?.coins || 0, owned: [], equipped: {} } : this.request('/api/shop'); }
+  async buyItem(itemId) { if (this.mode === 'offline') throw new ApiError('Shop requires a server account.'); return this.request('/api/shop/buy', { method:'POST', body:{ itemId } }); }
+  async equipItem(itemId) { if (this.mode === 'offline') throw new ApiError('Cosmetics require a server account.'); return this.request('/api/shop/equip', { method:'POST', body:{ itemId } }); }
+  async blocks() { return this.mode === 'offline' ? { blocks: [] } : this.request('/api/blocks'); }
+  async blockUser(userId) { if (this.mode === 'offline') throw new ApiError('Connect to a server.'); return this.request('/api/blocks', { method:'POST', body:{ userId } }); }
+  async unblockUser(userId) { if (this.mode === 'offline') throw new ApiError('Connect to a server.'); return this.request('/api/blocks/remove', { method:'POST', body:{ userId } }); }
+  async reportUser(userId, reason) { if (this.mode === 'offline') throw new ApiError('Connect to a server.'); return this.request('/api/report', { method:'POST', body:{ userId, reason } }); }
+  async messages() { return this.mode === 'offline' ? { messages: [] } : this.request('/api/messages'); }
+  async sendMessage(to, text) { if (this.mode === 'offline') throw new ApiError('Messages require a server account.'); return this.request('/api/messages', { method:'POST', body:{ to, text } }); }
+  async markRead(userId) { if (this.mode === 'offline') return { ok:true }; return this.request('/api/messages/read', { method:'POST', body:{ userId } }); }
+  async recentOpponents() { return this.mode === 'offline' ? { opponents: [] } : this.request('/api/recent-opponents'); }
+  async dailyChallenge() { return this.mode === 'offline' ? { date: new Date().toISOString().slice(0,10), gameId:'snake', target:300, description:'Score 300+ in Neon Snake', best: this.local.data?.stats?.games?.snake?.best||0, completed: (this.local.data?.stats?.games?.snake?.best||0)>=300, reward:{coins:40,xp:25} } : this.request('/api/challenge'); }
+
+  async deleteAccount(password) {
+    if (this.mode === 'offline') {
+      this.local.clear();
+      this.token = '';
+      this.saveToken('');
+      this.user = null;
+      return { ok: true };
+    }
+    return this.request('/api/account', { method: 'DELETE', body: { password } });
+  }
+}
+
+export const api = new Api();

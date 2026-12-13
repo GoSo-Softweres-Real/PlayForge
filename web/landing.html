@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayForge — Neon Arcade</title>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <style>
+    body{margin:0;font-family:Outfit,system-ui,sans-serif;background:#070812;color:#eef2ff}
+    .wrap{max-width:1100px;margin:0 auto;padding:32px 20px}
+    .hero{padding:56px 0;display:grid;gap:20px}
+    .badge{display:inline-block;padding:8px 12px;border:1px solid #3b2a6b;border-radius:999px;color:#c4b5fd;background:#120d24;width:max-content}
+    h1{font-size:clamp(40px,7vw,76px);line-height:.95;margin:0}
+    h1 span{color:#a78bfa}
+    p{color:#b7c0d9;max-width:680px;font-size:18px;line-height:1.6}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 20px;border-radius:14px;text-decoration:none;font-weight:700}
+    .primary{background:#8b5cf6;color:white}.ghost{border:1px solid #2a2f45;color:#eef2ff}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0}
+    .card{background:#101428;border:1px solid #242a42;border-radius:20px;padding:20px}
+    .card h3{margin:0 0 8px}.muted{color:#9aa4c0}
+    footer{padding:30px 0;color:#8f98b3;border-top:1px solid #1d2238;margin-top:30px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="badge">⚡ PlayForge — the neon arcade</div>
+      <h1>Play. Battle.<br><span>Forge your legend.</span></h1>
+      <p>PlayForge is a gaming platform with 9 mini games, online battles, friends, QR invites, wallet rewards, Forge Coins, Forge Points, and collectible PlayForge Cards.</p>
+      <div class="actions">
+        <a class="btn primary" href="./#/">Open PlayForge App</a>
+        <a class="btn ghost" href="./#/games">Browse Games</a>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>🎮 9 Games</h3><p class="muted">Tic-Tac-Toe, Connect Four, Pong, Reaction Duel, RPS, Snake, 2048, Memory, Trivia.</p></div>
+      <div class="card"><h3>⚔️ Online Battles</h3><p class="muted">Real-time rooms, quick match, rematches, chat, and friend challenges.</p></div>
+      <div class="card"><h3>💳 PlayForge Wallet</h3><p class="muted">Earn Forge Coins and Forge Points. Collect PlayForge Cards.</p></div>
+      <div class="card"><h3>📱 App + Web</h3><p class="muted">Install as a PWA, run on desktop (.exe), or Android (.apk).</p></div>
+    </div>
+    <footer>PlayForge © 2026. <a href="./#/" style="color:#c4b5fd">Launch app</a></footer>
+  </div>
+</body>
+</html>

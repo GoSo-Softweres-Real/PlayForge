@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171a33"/>
+      <stop offset="0.55" stop-color="#0c0e1d"/>
+      <stop offset="1" stop-color="#05060d"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="0.45" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#f472b6"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#f472b6"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="30.72" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" rx="225.28" fill="url(#bg)"/>
+  <g transform="translate(0 0) scale(1)">
+    <circle cx="512" cy="512" r="368.64" fill="url(#halo)"/>
+    <circle cx="512" cy="512" r="363.52" fill="none" stroke="url(#ring)" stroke-opacity="0.55" stroke-width="12.288"/>
+    <circle cx="512" cy="512" r="307.2" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="6.144" stroke-dasharray="20.48 28.672"/>
+    <path d="M578.56 189.44 L343.04 568.32 H486.4 L445.44 849.92 L706.56 440.32 H558.08 Z"
+      fill="url(#bolt)" stroke="#ffffff" stroke-opacity="0.55" stroke-width="12.288" stroke-linejoin="round" filter="url(#glow)"/>
+    <circle cx="752.64" cy="291.84" r="22.528" fill="#22d3ee"/>
+    <circle cx="281.6" cy="737.28" r="16.384" fill="#f472b6"/>
+    <circle cx="276.48" cy="307.2" r="11.264" fill="#ffffff" fill-opacity="0.7"/>
+  </g>
+</svg>

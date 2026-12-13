@@ -1,0 +1,793 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const GAME_IDS = ['ttt', 'c4', 'pong', 'reaction', 'rps', 'memory', 'snake', 'g2048', 'trivia'];
+
+const RANKS = [
+  { name: 'Bronze', min: 0, color: '#cd7f32', icon: '🥉' },
+  { name: 'Silver', min: 5, color: '#c0c7d5', icon: '🥈' },
+  { name: 'Gold', min: 15, color: '#f5c542', icon: '🥇' },
+  { name: 'Platinum', min: 30, color: '#4de2ff', icon: '💠' },
+  { name: 'Diamond', min: 60, color: '#8b7bff', icon: '💎' },
+  { name: 'Forge Master', min: 100, color: '#ff5ea8', icon: '🔥' }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first_win', name: 'First Blood', desc: 'Win your first battle.', icon: '??', coins: 50, xp: 30 },
+  { id: 'wins_5', name: 'Warming Up', desc: 'Win 5 battles.', icon: '??', coins: 100, xp: 60 },
+  { id: 'wins_25', name: 'Arena Regular', desc: 'Win 25 battles.', icon: '??', coins: 250, xp: 150 },
+  { id: 'wins_100', name: 'Forge Legend', desc: 'Win 100 battles.', icon: '??', coins: 1000, xp: 500 },
+  { id: 'play_10', name: 'Arcade Explorer', desc: 'Play 10 matches.', icon: '??', coins: 80, xp: 40 },
+  { id: 'play_all', name: 'Full Forge', desc: 'Play every game at least once.', icon: '??', coins: 300, xp: 200 },
+  { id: 'friend_1', name: 'Squad Up', desc: 'Add your first friend.', icon: '??', coins: 50, xp: 25 },
+  { id: 'friends_5', name: 'Party Starter', desc: 'Have 5 friends.', icon: '??', coins: 150, xp: 80 },
+  { id: 'level_5', name: 'Rising Star', desc: 'Reach level 5.', icon: '?', coins: 150, xp: 0 },
+  { id: 'level_10', name: 'Neon Veteran', desc: 'Reach level 10.', icon: '??', coins: 400, xp: 0 },
+  { id: 'snake_500', name: 'Serpent Sensei', desc: 'Score 500+ in Neon Snake.', icon: '??', coins: 120, xp: 60 },
+  { id: 'g2048_2048', name: 'Power of Two', desc: 'Build a 2048 tile in 2048 Rush.', icon: '??', coins: 200, xp: 100 },
+  { id: 'trivia_perfect', name: 'Brainiac', desc: 'Get a perfect Trivia Rush.', icon: '??', coins: 150, xp: 80 },
+  { id: 'memory_fast', name: 'Memory Master', desc: 'Clear Memory Match in under 45s.', icon: '??', coins: 120, xp: 60 },
+  { id: 'reaction_250', name: 'Lightning Reflex', desc: 'React in under 250ms.', icon: '?', coins: 150, xp: 80 },
+  { id: 'daily_7', name: 'Daily Grind', desc: 'Claim a 7 day login streak.', icon: '??', coins: 300, xp: 150 }
+];
+
+const CARD_ITEMS = [
+  { id:'card_starter', name:'Starter Forge Card', rarity:'common', priceCoins:50, pricePoints:0, perk:'+5% daily coin bonus vibe', art:'??' },
+  { id:'card_blaze', name:'Blaze Card', rarity:'rare', priceCoins:150, pricePoints:100, perk:'Flame profile style', art:'??' },
+  { id:'card_ice', name:'Frost Card', rarity:'rare', priceCoins:150, pricePoints:100, perk:'Ice profile style', art:'??' },
+  { id:'card_pixel', name:'Pixel Champ Card', rarity:'epic', priceCoins:300, pricePoints:220, perk:'Retro flex', art:'??' },
+  { id:'card_legend', name:'Forge Legend Card', rarity:'legendary', priceCoins:600, pricePoints:500, perk:'Ultimate bragging rights', art:'??' }
+];
+
+const SHOP_ITEMS = [
+  { id: 'avatar_robot', type: 'avatar', name: 'Robo', value: '??', price: 120 },
+  { id: 'avatar_alien', type: 'avatar', name: 'Alien', value: '??', price: 120 },
+  { id: 'avatar_ninja', type: 'avatar', name: 'Ninja', value: '??', price: 180 },
+  { id: 'avatar_dragon', type: 'avatar', name: 'Dragon', value: '??', price: 220 },
+  { id: 'avatar_crown', type: 'avatar', name: 'Crown', value: '??', price: 300 },
+  { id: 'frame_neon', type: 'frame', name: 'Neon Frame', value: 'neon', price: 150 },
+  { id: 'frame_gold', type: 'frame', name: 'Gold Frame', value: 'gold', price: 250 },
+  { id: 'title_arcade', type: 'title', name: 'Arcade Ace', value: 'Arcade Ace', price: 100 },
+  { id: 'title_grinder', type: 'title', name: 'Coin Grinder', value: 'Coin Grinder', price: 180 },
+  { id: 'title_legend', type: 'title', name: 'Lobby Legend', value: 'Lobby Legend', price: 350 },
+  { id: 'color_lime', type: 'color', name: 'Lime Glow', value: '#a3e635', price: 80 },
+  { id: 'color_ice', type: 'color', name: 'Ice Glow', value: '#67e8f9', price: 80 }
+];
+
+const DEFAULT_STATS = () => ({ total: { wins: 0, losses: 0, draws: 0, matches: 0 }, games: {} });
+const MAX_MATCHES = 4000;
+
+function uid(prefix) {
+  return prefix + crypto.randomBytes(9).toString('base64url');
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function todayKey(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+
+function yesterdayKey() {
+  const d = new Date(Date.now() - 86400000);
+  return d.toISOString().slice(0, 10);
+}
+
+function levelFromXp(xp) {
+  let level = 1;
+  let need = 120;
+  let remaining = Math.max(0, Number(xp) || 0);
+  while (remaining >= need && level < 999) {
+    remaining -= need;
+    level += 1;
+    need = Math.round(need * 1.16);
+  }
+  return { level, into: remaining, need };
+}
+
+function rankFromWins(wins) {
+  let rank = RANKS[0];
+  for (const r of RANKS) if (wins >= r.min) rank = r;
+  return rank;
+}
+
+function emptyGameStats() {
+  return { plays: 0, wins: 0, losses: 0, draws: 0, best: 0, lastPlayed: 0 };
+}
+
+function normaliseUsername(name) {
+  return String(name || '').trim();
+}
+
+function publicUser(user, opts = {}) {
+  if (!user) return null;
+  const lvl = levelFromXp(user.xp);
+  const wins = user.stats?.total?.wins || 0;
+  return {
+    id: user.id,
+    username: user.username,
+    avatar: user.avatar || '🦊',
+    color: user.color || '#8b5cf6',
+    bio: user.bio || '',
+    title: user.title || '',
+    xp: user.xp || 0,
+    level: lvl.level,
+    levelInto: lvl.into,
+    levelNeed: lvl.need,
+    rank: rankFromWins(wins),
+    stats: user.stats || DEFAULT_STATS(),
+    achievements: Object.keys(user.achievements || {}),
+    createdAt: user.createdAt,
+    lastSeen: user.lastSeen || 0,
+    online: !!opts.online,
+    ...(opts.self ? { email: user.email, coins: user.coins || 0 } : {})
+  };
+}
+
+class Store {
+  constructor(dir, options = {}) {
+    this.dir = dir;
+    this.file = path.join(dir, 'db.json');
+    this.sqliteFile = path.join(dir, 'playforge.sqlite');
+    this.driver = options.driver || process.env.PLAYFORGE_DB || 'json';
+    this.db = null;
+    this.data = null;
+    this.saveTimer = null;
+    this.closed = false;
+    this.load();
+  }
+
+  static defaults() {
+    return {
+      version: 1,
+      createdAt: Date.now(),
+      users: {},
+      sessions: {},
+      requests: [],
+      matches: [],
+      daily: {}
+    };
+  }
+
+  load() {
+    try {
+      fs.mkdirSync(this.dir, { recursive: true });
+      if (this.driver === 'sqlite') {
+        const { DatabaseSync } = require('node:sqlite');
+        this.db = new DatabaseSync(this.sqliteFile);
+        this.db.exec('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        const row = this.db.prepare('SELECT value FROM kv WHERE key = ?').get('db');
+        if (row && row.value) {
+          this.data = Object.assign(Store.defaults(), JSON.parse(row.value));
+        } else if (fs.existsSync(this.file)) {
+          this.data = Object.assign(Store.defaults(), JSON.parse(fs.readFileSync(this.file, 'utf8')));
+          this.saveSync();
+        } else {
+          this.data = Store.defaults();
+          this.saveSync();
+        }
+      } else if (fs.existsSync(this.file)) {
+        const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+        this.data = Object.assign(Store.defaults(), parsed);
+        if (!this.data.users) this.data.users = {};
+        if (!this.data.sessions) this.data.sessions = {};
+        if (!Array.isArray(this.data.requests)) this.data.requests = [];
+        if (!Array.isArray(this.data.matches)) this.data.matches = [];
+        if (!this.data.daily) this.data.daily = {};
+        for (const user of Object.values(this.data.users)) this.migrateUser(user);
+      } else {
+        this.data = Store.defaults();
+        this.saveSync();
+      }
+    } catch (err) {
+      console.error('[store] failed to load, starting fresh:', err.message);
+      this.data = Store.defaults();
+    }
+  }
+
+  migrateUser(user) {
+    user.stats = user.stats && typeof user.stats === 'object' ? user.stats : DEFAULT_STATS();
+    if (!user.stats.total) user.stats.total = { wins: 0, losses: 0, draws: 0, matches: 0 };
+    if (!user.stats.games) user.stats.games = {};
+    if (!Array.isArray(user.friends)) user.friends = [];
+    if (!user.achievements) user.achievements = {};
+    if (!user.daily) user.daily = { date: '', streak: 0 };
+    if (typeof user.xp !== 'number') user.xp = 0;
+    if (typeof user.coins !== 'number') user.coins = 100;
+    if (!user.avatar) user.avatar = '🦊';
+    if (!user.color) user.color = '#8b5cf6';
+  }
+
+  saveSync() {
+    if (!this.data) return;
+    try {
+      fs.mkdirSync(this.dir, { recursive: true });
+      if (this.driver === 'sqlite' && this.db) {
+        this.db.prepare('INSERT INTO kv(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run('db', JSON.stringify(this.data));
+        return;
+      }
+      const tmp = this.file + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+      try {
+        fs.renameSync(tmp, this.file);
+      } catch {
+        try { fs.rmSync(this.file, { force: true }); } catch {}
+        fs.renameSync(tmp, this.file);
+      }
+    } catch (err) {
+      console.error('[store] save failed:', err.message);
+    }
+  }
+
+  save() {
+    if (this.closed) return;
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      this.saveSync();
+    }, 180);
+    if (this.saveTimer.unref) this.saveTimer.unref();
+  }
+
+  flush() {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
+    this.saveSync();
+  }
+
+  close() {
+    this.flush();
+    this.closed = true;
+  }
+
+  // ---------- users ----------
+  getUser(id) {
+    return this.data.users[id] || null;
+  }
+
+  getUserByUsername(username) {
+    const needle = normaliseUsername(username).toLowerCase();
+    return Object.values(this.data.users).find((u) => u.username.toLowerCase() === needle) || null;
+  }
+
+  getUserByEmail(email) {
+    const needle = String(email || '').trim().toLowerCase();
+    return Object.values(this.data.users).find((u) => (u.email || '').toLowerCase() === needle) || null;
+  }
+
+  getUserByLogin(login) {
+    return this.getUserByUsername(login) || this.getUserByEmail(login);
+  }
+
+  createUser({ username, email, passwordHash, salt, avatar, color }) {
+    const user = {
+      id: uid('u_'),
+      username,
+      usernameLower: username.toLowerCase(),
+      email,
+      emailLower: email.toLowerCase(),
+      passHash: passwordHash,
+      salt,
+      avatar: avatar || '??',
+      color: color || '#8b5cf6',
+      bio: '',
+      title: '',
+      xp: 0,
+      coins: 100,
+      forgePoints: 0,
+      cards: [],
+      walletTx: [],
+      rating: 1000,
+      friends: [],
+      blocks: [],
+      ownedCosmetics: [],
+      equipped: { frame: 'default', title: '' },
+      createdAt: Date.now(),
+      lastSeen: Date.now(),
+      friends: [],
+      stats: DEFAULT_STATS(),
+      achievements: {},
+      daily: { date: '', streak: 0 }
+    };
+    this.data.users[user.id] = user;
+    this.save();
+    return user;
+  }
+
+  touchUser(userId) {
+    const user = this.getUser(userId);
+    if (user) {
+      user.lastSeen = Date.now();
+      this.save();
+    }
+    return user;
+  }
+
+  updateUser(userId, patch) {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    Object.assign(user, patch);
+    this.save();
+    return user;
+  }
+
+  searchUsers(query, excludeId, limit = 12) {
+    const q = String(query || '').trim().toLowerCase();
+    if (q.length < 2) return [];
+    return Object.values(this.data.users)
+      .filter((u) => u.id !== excludeId && u.username.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aStarts = a.username.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.username.toLowerCase().startsWith(q) ? 0 : 1;
+        return aStarts - bStarts || (b.xp || 0) - (a.xp || 0);
+      })
+      .slice(0, limit);
+  }
+
+  // ---------- sessions ----------
+  createSession(userId, days = 30) {
+    const token = crypto.randomBytes(32).toString('base64url');
+    const key = hashToken(token);
+    this.data.sessions[key] = {
+      userId,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + days * 86400000
+    };
+    // prune expired sessions while we're here
+    const now = Date.now();
+    for (const [k, s] of Object.entries(this.data.sessions)) {
+      if (!s || s.expiresAt < now) delete this.data.sessions[k];
+    }
+    this.save();
+    return token;
+  }
+
+  getSessionUser(token) {
+    if (!token) return null;
+    const key = hashToken(String(token));
+    const session = this.data.sessions[key];
+    if (!session) return null;
+    if (session.expiresAt < Date.now()) {
+      delete this.data.sessions[key];
+      this.save();
+      return null;
+    }
+    return this.getUser(session.userId);
+  }
+
+  revokeSession(token) {
+    if (!token) return;
+    delete this.data.sessions[hashToken(String(token))];
+    this.save();
+  }
+
+  revokeAllSessions(userId) {
+    for (const [k, s] of Object.entries(this.data.sessions)) {
+      if (s.userId === userId) delete this.data.sessions[k];
+    }
+    this.save();
+  }
+
+  // ---------- friends ----------
+  areFriends(a, b) {
+    const ua = this.getUser(a);
+    return !!(ua && ua.friends.includes(b));
+  }
+
+  getFriends(userId) {
+    const user = this.getUser(userId);
+    if (!user) return [];
+    return user.friends.map((id) => this.getUser(id)).filter(Boolean);
+  }
+
+  pendingRequestBetween(a, b) {
+    return this.data.requests.find(
+      (r) => (r.from === a && r.to === b) || (r.from === b && r.to === a)
+    );
+  }
+
+  sendFriendRequest(fromId, toId) {
+    if (fromId === toId) return { ok: false, error: 'You cannot add yourself.' };
+    const from = this.getUser(fromId);
+    const to = this.getUser(toId);
+    if (!from || !to) return { ok: false, error: 'Player not found.' };
+    if (this.areFriends(fromId, toId)) return { ok: false, error: 'You are already friends.' };
+    const existing = this.pendingRequestBetween(fromId, toId);
+    if (existing) {
+      if (existing.from === fromId) return { ok: false, error: 'Request already sent.' };
+      return { ok: false, error: 'This player already sent you a request — check your requests.' };
+    }
+    const request = { id: uid('r_'), from: fromId, to: toId, createdAt: Date.now() };
+    this.data.requests.push(request);
+    this.save();
+    return { ok: true, request };
+  }
+
+  respondFriendRequest(requestId, userId, accept) {
+    const idx = this.data.requests.findIndex((r) => r.id === requestId && r.to === userId);
+    if (idx === -1) return { ok: false, error: 'Request not found.' };
+    const request = this.data.requests[idx];
+    this.data.requests.splice(idx, 1);
+    if (accept) {
+      const a = this.getUser(request.from);
+      const b = this.getUser(request.to);
+      if (!a || !b) return { ok: false, error: 'Player no longer exists.' };
+      if (!a.friends.includes(b.id)) a.friends.push(b.id);
+      if (!b.friends.includes(a.id)) b.friends.push(a.id);
+      this.save();
+      return { ok: true, accepted: true, friend: publicUser(b) };
+    }
+    this.save();
+    return { ok: true, accepted: false };
+  }
+
+  removeFriend(userId, otherId) {
+    const a = this.getUser(userId);
+    const b = this.getUser(otherId);
+    if (!a || !b) return { ok: false, error: 'Player not found.' };
+    a.friends = a.friends.filter((id) => id !== otherId);
+    b.friends = b.friends.filter((id) => id !== userId);
+    this.data.requests = this.data.requests.filter(
+      (r) => !((r.from === userId && r.to === otherId) || (r.from === otherId && r.to === userId))
+    );
+    this.save();
+    return { ok: true };
+  }
+
+  incomingRequests(userId) {
+    return this.data.requests
+      .filter((r) => r.to === userId)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((r) => {
+        const from = this.getUser(r.from);
+        return from ? { id: r.id, createdAt: r.createdAt, user: publicUser(from) } : null;
+      })
+      .filter(Boolean);
+  }
+
+  outgoingRequests(userId) {
+    return this.data.requests
+      .filter((r) => r.from === userId)
+      .map((r) => {
+        const to = this.getUser(r.to);
+        return to ? { id: r.id, createdAt: r.createdAt, user: publicUser(to) } : null;
+      })
+      .filter(Boolean);
+  }
+
+  // ---------- progression ----------
+  addWalletTx(user, type, amount, currency, note) {
+    user.walletTx = user.walletTx || [];
+    user.walletTx.unshift({ id: uid('tx_'), type, amount, currency, note, at: Date.now() });
+    if (user.walletTx.length > 100) user.walletTx = user.walletTx.slice(0, 100);
+  }
+
+  award(userId, xp = 0, coins = 0, points = 0) {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    const before = levelFromXp(user.xp).level;
+    user.xp = Math.max(0, (user.xp || 0) + Math.max(0, Math.round(xp)));
+    user.coins = Math.max(0, (user.coins || 0) + Math.round(coins));
+    const after = levelFromXp(user.xp).level;
+    this.save();
+    return { xp: Math.round(xp), coins: Math.round(coins), levelBefore: before, levelAfter: after, levelUp: after > before };
+  }
+
+  recordResult(userId, gameId, outcome, score = 0) {
+    const user = this.getUser(userId);
+    if (!user || !GAME_IDS.includes(gameId)) return null;
+    const total = user.stats.total;
+    total.matches += 1;
+    if (outcome === 'win') total.wins += 1;
+    else if (outcome === 'loss') total.losses += 1;
+    else if (outcome === 'draw') total.draws += 1;
+    const gs = user.stats.games[gameId] || emptyGameStats();
+    gs.plays += 1;
+    gs.lastPlayed = Date.now();
+    if (outcome === 'win') gs.wins += 1;
+    else if (outcome === 'loss') gs.losses += 1;
+    else if (outcome === 'draw') gs.draws += 1;
+    if (Number.isFinite(score) && score > (gs.best || 0)) gs.best = Math.floor(score);
+    user.stats.games[gameId] = gs;
+    user.lastSeen = Date.now();
+    this.save();
+    return gs;
+  }
+
+  addMatch(match) {
+    this.data.matches.push(match);
+    if (this.data.matches.length > MAX_MATCHES) {
+      this.data.matches = this.data.matches.slice(-MAX_MATCHES);
+    }
+    this.save();
+  }
+
+  matchesFor(userId, limit = 20) {
+    return this.data.matches
+      .filter((m) => m.players && m.players.includes(userId))
+      .slice(-limit)
+      .reverse();
+  }
+
+  // Returns array of achievement definitions newly unlocked.
+  checkAchievements(userId, ctx = {}) {
+    const user = this.getUser(userId);
+    if (!user) return [];
+    const unlocked = [];
+    const have = (id) => !!user.achievements[id];
+    const win = (id) => {
+      user.achievements[id] = Date.now();
+      unlocked.push(ACHIEVEMENTS.find((a) => a.id === id));
+    };
+    const total = user.stats.total;
+    if (!have('first_win') && total.wins >= 1) win('first_win');
+    if (!have('wins_5') && total.wins >= 5) win('wins_5');
+    if (!have('wins_25') && total.wins >= 25) win('wins_25');
+    if (!have('wins_100') && total.wins >= 100) win('wins_100');
+    if (!have('play_10') && total.matches >= 10) win('play_10');
+    if (!have('play_all')) {
+      const playedAll = GAME_IDS.every((id) => (user.stats.games[id]?.plays || 0) > 0);
+      if (playedAll) win('play_all');
+    }
+    if (!have('friend_1') && user.friends.length >= 1) win('friend_1');
+    if (!have('friends_5') && user.friends.length >= 5) win('friends_5');
+    const level = levelFromXp(user.xp).level;
+    if (!have('level_5') && level >= 5) win('level_5');
+    if (!have('level_10') && level >= 10) win('level_10');
+    if (!have('snake_500') && (user.stats.games.snake?.best || 0) >= 500) win('snake_500');
+    if (!have('g2048_2048') && ((user.stats.games.g2048?.best || 0) >= 2048 || ctx.tile2048)) win('g2048_2048');
+    if (!have('trivia_perfect') && (user.stats.games.trivia?.best || 0) >= 10) win('trivia_perfect');
+    if (!have('memory_fast') && ctx.achievement === 'memory_fast') win('memory_fast');
+    if (!have('reaction_250') && ctx.achievement === 'reaction_250') win('reaction_250');
+    if (!have('daily_7') && (user.daily?.streak || 0) >= 7) win('daily_7');
+    if (unlocked.length) {
+      let coins = 0;
+      let xp = 0;
+      for (const a of unlocked) {
+        coins += a.coins || 0;
+        xp += a.xp || 0;
+        user.achievements[a.id] = Date.now();
+      }
+      this.award(userId, xp, coins);
+      this.save();
+    }
+    return unlocked;
+  }
+
+  claimDaily(userId) {
+    const user = this.getUser(userId);
+    if (!user) return { ok: false, error: 'Not found.' };
+    const today = todayKey();
+    if (user.daily.date === today) return { ok: false, error: 'Already claimed today.' };
+    user.daily.streak = user.daily.date === yesterdayKey() ? (user.daily.streak || 0) + 1 : 1;
+    user.daily.date = today;
+    const coins = 40 + Math.min(user.daily.streak, 7) * 10;
+    const xp = 20;
+    const points = 10 + Math.min(user.daily.streak, 7) * 2;
+    const reward = this.award(userId, xp, coins, points);
+    const achievements = this.checkAchievements(userId);
+    this.save();
+    return { ok: true, coins, xp, streak: user.daily.streak, reward, achievements };
+  }
+
+  purchaseCosmetic(userId, itemId) {
+    const user = this.getUser(userId);
+    if (!user) return { ok: false, error: 'User not found.' };
+    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!item) return { ok: false, error: 'Item not found.' };
+    user.ownedCosmetics = user.ownedCosmetics || [];
+    if (user.ownedCosmetics.includes(item.id)) return { ok: false, error: 'You already own this item.' };
+    if ((user.coins || 0) < item.price) return { ok: false, error: 'Not enough coins.' };
+    user.coins -= item.price;
+    user.ownedCosmetics.push(item.id);
+    this.save();
+    return { ok: true, item, coins: user.coins };
+  }
+
+  equipCosmetic(userId, itemId) {
+    const user = this.getUser(userId);
+    if (!user) return { ok: false, error: 'User not found.' };
+    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!item) return { ok: false, error: 'Item not found.' };
+    if (!(user.ownedCosmetics || []).includes(item.id)) return { ok: false, error: 'Buy this item first.' };
+    user.equipped = user.equipped || { frame: 'default', title: '' };
+    if (item.type === 'avatar') user.avatar = item.value;
+    if (item.type === 'color') user.color = item.value;
+    if (item.type === 'frame') user.equipped.frame = item.value;
+    if (item.type === 'title') { user.title = item.value; user.equipped.title = item.value; }
+    this.save();
+    return { ok: true, user };
+  }
+
+  blockUser(userId, targetId) {
+    const user = this.getUser(userId);
+    if (!user || !this.getUser(targetId)) return { ok: false, error: 'User not found.' };
+    if (userId === targetId) return { ok: false, error: 'You cannot block yourself.' };
+    user.blocks = user.blocks || [];
+    if (!user.blocks.includes(targetId)) user.blocks.push(targetId);
+    user.friends = (user.friends || []).filter((id) => id !== targetId);
+    const target = this.getUser(targetId);
+    if (target) target.friends = (target.friends || []).filter((id) => id !== userId);
+    this.data.requests = (this.data.requests || []).filter((r) => !((r.from === userId && r.to === targetId) || (r.from === targetId && r.to === userId)));
+    this.save();
+    return { ok: true };
+  }
+
+  unblockUser(userId, targetId) {
+    const user = this.getUser(userId);
+    if (!user) return { ok: false, error: 'User not found.' };
+    user.blocks = (user.blocks || []).filter((id) => id !== targetId);
+    this.save();
+    return { ok: true };
+  }
+
+  isBlocked(a, b) {
+    const ua = this.getUser(a); const ub = this.getUser(b);
+    return !!((ua?.blocks || []).includes(b) || (ub?.blocks || []).includes(a));
+  }
+
+  addMessage(from, to, text) {
+    if (this.isBlocked(from, to)) return { ok: false, error: 'Cannot message this user.' };
+    if (!this.areFriends(from, to)) return { ok: false, error: 'You can only message friends.' };
+    const msg = { id: uid('msg_'), from, to, text: String(text || '').slice(0, 500), at: Date.now(), read: false };
+    this.data.messages = this.data.messages || [];
+    this.data.messages.push(msg);
+    if (this.data.messages.length > 5000) this.data.messages = this.data.messages.slice(-5000);
+    this.save();
+    return { ok: true, message: msg };
+  }
+
+  inboxFor(userId, limit = 100) {
+    const msgs = (this.data.messages || []).filter((m) => m.from === userId || m.to === userId);
+    msgs.sort((a,b) => b.at - a.at);
+    return msgs.slice(0, limit).map((m) => ({
+      ...m,
+      fromUser: publicUser(this.getUser(m.from)),
+      toUser: publicUser(this.getUser(m.to))
+    }));
+  }
+
+  markRead(userId, otherId) {
+    for (const m of (this.data.messages || [])) {
+      if (m.to === userId && m.from === otherId) m.read = true;
+    }
+    this.save();
+  }
+
+  reportUser(from, targetId, reason) {
+    if (!this.getUser(targetId)) return { ok: false, error: 'User not found.' };
+    this.data.reports = this.data.reports || [];
+    this.data.reports.push({ id: uid('rep_'), from, targetId, reason: String(reason || '').slice(0, 500), at: Date.now() });
+    if (this.data.reports.length > 2000) this.data.reports = this.data.reports.slice(-2000);
+    this.save();
+    return { ok: true };
+  }
+
+  applyElo(winnerId, loserId, draw = false) {
+    const w = this.getUser(winnerId); const l = this.getUser(loserId);
+    if (!w || !l) return null;
+    const rw = typeof w.rating === 'number' ? w.rating : 1000;
+    const rl = typeof l.rating === 'number' ? l.rating : 1000;
+    const ew = 1 / (1 + Math.pow(10, (rl - rw) / 400));
+    const el = 1 - ew;
+    const sw = draw ? 0.5 : 1;
+    const sl = draw ? 0.5 : 0;
+    const K = 24;
+    w.rating = Math.round(rw + K * (sw - ew));
+    l.rating = Math.round(rl + K * (sl - el));
+    this.save();
+    return { winnerRating: w.rating, loserRating: l.rating };
+  }
+
+  addPushSubscription(userId, subscription) {
+    this.data.pushSubscriptions = this.data.pushSubscriptions || [];
+    const endpoint = subscription?.endpoint;
+    if (!endpoint) return { ok: false, error: 'Invalid subscription.' };
+    this.data.pushSubscriptions = this.data.pushSubscriptions.filter((s) => s.endpoint !== endpoint);
+    this.data.pushSubscriptions.push({ userId, subscription, createdAt: Date.now() });
+    this.save();
+    return { ok: true };
+  }
+
+  removePushSubscription(userId, endpoint) {
+    this.data.pushSubscriptions = (this.data.pushSubscriptions || []).filter((s) => !(s.userId === userId && s.endpoint === endpoint));
+    this.save();
+    return { ok: true };
+  }
+
+  buyCard(userId, cardId, currency='coins') {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const card = CARD_ITEMS.find(c=>c.id===cardId);
+    if (!card) return { ok:false, error:'Card not found.' };
+    user.cards = user.cards || [];
+    if (user.cards.find(c=>c.id===cardId)) return { ok:false, error:'You already own this card.' };
+    if (currency === 'points') {
+      if ((user.forgePoints||0) < (card.pricePoints||0) || !card.pricePoints) return { ok:false, error:'Not enough Forge Points.' };
+      user.forgePoints -= card.pricePoints;
+      this.addWalletTx(user,'spend',card.pricePoints,'points',`Bought card: ${card.name}`);
+    } else {
+      if ((user.coins||0) < card.priceCoins) return { ok:false, error:'Not enough Forge Coins.' };
+      user.coins -= card.priceCoins;
+      this.addWalletTx(user,'spend',card.priceCoins,'coins',`Bought card: ${card.name}`);
+    }
+    user.cards.push({ id: card.id, name: card.name, rarity: card.rarity, art: card.art, perk: card.perk, obtainedAt: Date.now() });
+    this.save();
+    return { ok:true, card, coins:user.coins, forgePoints:user.forgePoints, cards:user.cards };
+  }
+
+  walletFor(userId) {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    return { coins: user.coins||0, forgePoints: user.forgePoints||0, cards: user.cards||[], transactions: (user.walletTx||[]).slice(0,30), catalog: CARD_ITEMS };
+  }
+
+  recentOpponents(userId, limit = 8) {
+    const seen = new Set();
+    const out = [];
+    for (const m of [...(this.data.matches || [])].reverse()) {
+      if (!m.players || !m.players.includes(userId)) continue;
+      const otherId = m.players.find((p) => p !== userId);
+      if (!otherId || seen.has(otherId)) continue;
+      seen.add(otherId);
+      const u = this.getUser(otherId);
+      if (u) out.push({ user: publicUser(u), lastPlayedAt: m.endedAt || m.createdAt || null, gameId: m.gameId });
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  leaderboard(gameId, scope, userId, limit = 50) {
+    let users = Object.values(this.data.users);
+    if (scope === 'friends' && userId) {
+      const me = this.getUser(userId);
+      const ids = new Set([userId, ...(me?.friends || [])]);
+      users = users.filter((u) => ids.has(u.id));
+    }
+    const metricUsers = users.map((u) => {
+      if (gameId === 'xp') return { user: u, value: u.xp || 0, extra: null };
+      if (gameId === 'rating') return { user: u, value: u.rating || 1000, extra: { rating: u.rating || 1000 } };
+      const gs = u.stats?.games?.[gameId] || emptyGameStats();
+      const metric = ['ttt', 'c4', 'pong', 'reaction', 'rps'].includes(gameId) ? gs.wins : gs.best;
+      return { user: u, value: metric || 0, extra: { wins: gs.wins, best: gs.best, plays: gs.plays } };
+    });
+    metricUsers.sort((a, b) => b.value - a.value || (b.user.xp || 0) - (a.user.xp || 0));
+    return metricUsers.slice(0, limit).map((row, i) => ({
+      position: i + 1,
+      value: row.value,
+      extra: row.extra,
+      user: publicUser(row.user)
+    }));
+  }
+
+  statsSummary() {
+    const users = Object.values(this.data.users);
+    return {
+      players: users.length,
+      matches: this.data.matches.length,
+      online: 0
+    };
+  }
+}
+
+module.exports = {
+  Store,
+  GAME_IDS,
+  ACHIEVEMENTS,
+  RANKS,
+  SHOP_ITEMS,
+  CARD_ITEMS,
+  levelFromXp,
+  rankFromWins,
+  publicUser,
+  emptyGameStats,
+  uid,
+  hashToken,
+  todayKey
+};
