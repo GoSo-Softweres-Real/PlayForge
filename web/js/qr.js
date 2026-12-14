@@ -251,3 +251,12 @@ export function openScannerModal({ title = 'Scan a QR code', onResult } = {}) {
 
   return { close: () => modal?.close('user') };
 }
+
+
+export function cardPayload(cardId, ownerId) {
+  return `playforge:card:${cardId}:${ownerId}`;
+}
+
+export function cardLink(cardId, ownerId) {
+  return makeLink('wallet', { card: cardId, owner: ownerId });
+}

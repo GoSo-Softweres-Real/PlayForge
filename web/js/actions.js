@@ -237,6 +237,11 @@ export function handleQrValue(raw) {
     navigate('/u/' + encodeURIComponent(parsed.username));
     return;
   }
+  if (parsed.type === 'card') {
+    navigate('/wallet?card=' + encodeURIComponent(parsed.cardId) + '&owner=' + encodeURIComponent(parsed.ownerId));
+    toast({ type:'success', title:'PlayForge Card scanned', message:'Card ' + parsed.cardId + ' found. Opening wallet.', icon:'check' });
+    return;
+  }
   if (parsed.type === 'server') {
     if (parsed.url === api.base) {
       toast({ type: 'info', message: 'You are already connected to that server.', icon: 'wifi' });
