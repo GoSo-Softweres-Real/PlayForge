@@ -103,9 +103,10 @@ export function renderAuth(root) {
         <button class="btn primary wide" type="submit" data-submit>${isSignup ? 'Create account' : 'Sign in'} ${icon('arrowRight', 17)}</button>
       </form>
       ${!isSignup ? `<button class="btn ghost wide" type="button" data-forgot style="margin-top:10px">${icon('key', 15)} Forgot password? Use recovery code</button>` : ''}
-      <button class="btn subtle wide" type="button" data-offline style="margin-top:10px">
-        ${icon('wifiOff', 16)} ${api.localExists() ? 'Continue offline as ' + esc(api.localName() || 'Arcade Hero') : 'Play offline (solo games)'}
+      <button class="btn ${api.mode !== 'online' ? 'primary' : 'subtle'} wide" type="button" data-offline style="margin-top:10px">
+        ${icon('wifiOff', 16)} ${api.localExists() ? 'Continue offline as ' + esc(api.localName() || 'Arcade Hero') : 'Play as guest (offline)'}
       </button>
+      ${api.mode !== 'online' ? '<p class="muted small" style="margin-top:10px;text-align:center">No server connected — tap "Play as guest" for instant solo games.</p>' : ''}
     `;
 
     const form = host.querySelector('form');
