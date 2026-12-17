@@ -140,7 +140,7 @@ function createApi({ store, realtime, config }) {
       avatar: safeAvatar,
       color: safeColor
     });
-    const token = store.createSession(user.id);
+    const token = store.createSession(user.id, 30, { deviceName: String(req.body?.deviceName || req.headers['x-device-name'] || 'Web Browser').slice(0,80), platform: String(req.body?.platform || req.headers['x-platform'] || '').slice(0,40), userAgent: req.headers['user-agent'] || '', ip: ip });
     registerLimiter.reset(ip);
     res.status(201).json({ token, user: publicUser(user, { self: true, online: true }) });
   });
@@ -154,7 +154,7 @@ function createApi({ store, realtime, config }) {
       return res.status(401).json({ error: 'Incorrect username or password.' });
     }
     store.touchUser(user.id);
-    const token = store.createSession(user.id);
+    const token = store.createSession(user.id, 30, { deviceName: String(req.body?.deviceName || req.headers['x-device-name'] || 'Web Browser').slice(0,80), platform: String(req.body?.platform || req.headers['x-platform'] || '').slice(0,40), userAgent: req.headers['user-agent'] || '', ip: clientIp(req) });
     res.json({ token, user: publicUser(user, { self: true, online: true }) });
   });
 
@@ -166,6 +166,28 @@ function createApi({ store, realtime, config }) {
   router.post('/auth/logout', auth(true), (req, res) => {
     if (req.token) store.revokeSession(req.token);
     res.json({ ok: true });
+  });
+
+  router.post('/auth/logout-all', authUser, (req, res) => {
+    store.revokeAllSessions(req.user.id);
+    res.json({ ok: true });
+  });
+
+  router.get('/auth/sessions', authUser, (req, res) => {
+    const sessions = store.listSessions(req.user.id, req.token).map(({key, ...s}) => s);
+    res.json({ sessions });
+  });
+
+  router.post('/auth/sessions/revoke', authUser, (req, res) => {
+    const id = String(req.body?.sessionId || req.body?.id || '');
+    const result = store.revokeSessionByKey(req.user.id, id, req.token);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ok: true });
+  });
+
+  router.post('/auth/sessions/revoke-others', authUser, (req, res) => {
+    const result = store.revokeOtherSessions(req.user.id, req.token);
+    res.json(result);
   });
 
   // ---------- profile ----------
@@ -500,6 +522,27 @@ function createApi({ store, realtime, config }) {
     const wallet = store.walletFor(req.user.id);
     if (!wallet) return res.status(404).json({ error: 'User not found.' });
     res.json(wallet);
+  });
+
+  router.get('/wallet/gift/:code', (req, res) => {
+    const gc = store.getGiftCode(req.params.code);
+    if (!gc) return res.status(404).json({ error: 'Gift code not found.' });
+    res.json({ code: gc.code, label: gc.label, coins: gc.coins || 0, points: gc.points || 0, active: (gc.redeemedBy||[]).length < (gc.maxRedemptions||999999) });
+  });
+
+  router.post('/wallet/redeem', authUser, (req, res) => {
+    const result = store.redeemGiftCode(req.user.id, String(req.body?.code || ''));
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, user: publicUser(store.getUser(req.user.id), { self: true, online: realtime?.isOnline(req.user.id) }) });
+  });
+
+  router.post('/wallet/redeem-qr', authUser, (req, res) => {
+    const raw = String(req.body?.payload || req.body?.code || '').trim();
+    const m = raw.match(/playforge:gift:([A-Z0-9-]+)/i) || raw.match(/^([A-Z0-9]{4,5}(?:-[A-Z0-9]{4,5}){2,5})$/i);
+    const code = m ? m[1] : raw;
+    const result = store.redeemGiftCode(req.user.id, code);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, user: publicUser(store.getUser(req.user.id), { self: true, online: realtime?.isOnline(req.user.id) }) });
   });
 
   router.post('/wallet/buy-card', authUser, (req, res) => {

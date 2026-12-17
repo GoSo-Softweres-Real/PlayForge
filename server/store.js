@@ -143,13 +143,17 @@ class Store {
 
   static defaults() {
     return {
-      version: 1,
+      version: 2,
       createdAt: Date.now(),
       users: {},
       sessions: {},
       requests: [],
       matches: [],
-      daily: {}
+      daily: {},
+      giftCodes: {},
+      pushSubscriptions: [],
+      messages: [],
+      reports: []
     };
   }
 
@@ -330,19 +334,62 @@ class Store {
       .slice(0, limit);
   }
 
+  ensureGiftCodes() {
+    this.data.giftCodes = this.data.giftCodes || {};
+    const defaults = [
+      { code:'D0DD1-E3ILX-11DDP-33XXC', coins:500, points:250, label:'PlayForge Gift Code', maxRedemptions:1000 },
+      { code:'G1FT9-PF7X2-AR4D1-K8M3Q', coins:500, points:250, label:'PlayForge Gift Code', maxRedemptions:1000 },
+      { code:'PLAYFORGE-DAD-2026', coins:500, points:250, label:'PlayForge Gift Code', maxRedemptions:1000 }
+    ];
+    for (const d of defaults) {
+      if (!this.data.giftCodes[d.code]) {
+        this.data.giftCodes[d.code] = { code:d.code, coins:d.coins, points:d.points, label:d.label, maxRedemptions:d.maxRedemptions, redeemedBy:[], createdAt:Date.now() };
+      }
+    }
+  }
+
+  getGiftCode(code) {
+    this.ensureGiftCodes();
+    const key = String(code||'').trim().toUpperCase();
+    return this.data.giftCodes[key] || null;
+  }
+
+  redeemGiftCode(userId, code) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const key = String(code||'').trim().toUpperCase();
+    const gc = this.getGiftCode(key);
+    if (!gc) return { ok:false, error:'Invalid gift code.' };
+    gc.redeemedBy = gc.redeemedBy || [];
+    if (gc.redeemedBy.includes(userId)) return { ok:false, error:'You already redeemed this code.' };
+    if (gc.maxRedemptions && gc.redeemedBy.length >= gc.maxRedemptions) return { ok:false, error:'This code has reached its limit.' };
+    gc.redeemedBy.push(userId);
+    user.coins = (user.coins || 0) + (gc.coins || 0);
+    user.forgePoints = (user.forgePoints || 0) + (gc.points || 0);
+    this.addWalletTx(user,'earn',gc.coins||0,'coins',`Redeemed gift code: ${gc.code}`);
+    if (gc.points) this.addWalletTx(user,'earn',gc.points,'points',`Redeemed gift code: ${gc.code}`);
+    this.save();
+    return { ok:true, code:gc.code, coinsAwarded:gc.coins||0, pointsAwarded:gc.points||0, coins:user.coins, forgePoints:user.forgePoints, label:gc.label||'Gift Code' };
+  }
+
   // ---------- sessions ----------
-  createSession(userId, days = 30) {
+  createSession(userId, days = 30, meta = {}) {
     const token = crypto.randomBytes(32).toString('base64url');
     const key = hashToken(token);
     this.data.sessions[key] = {
       userId,
       createdAt: Date.now(),
-      expiresAt: Date.now() + days * 86400000
+      lastSeen: Date.now(),
+      expiresAt: Date.now() + days * 86400000,
+      deviceName: String(meta.deviceName || 'Unknown device').slice(0, 80),
+      platform: String(meta.platform || '').slice(0, 40),
+      userAgent: String(meta.userAgent || '').slice(0, 180),
+      ip: String(meta.ip || '').slice(0, 80)
     };
     // prune expired sessions while we're here
     const now = Date.now();
-    for (const [k, s] of Object.entries(this.data.sessions)) {
-      if (!s || s.expiresAt < now) delete this.data.sessions[k];
+    for (const [k, s2] of Object.entries(this.data.sessions)) {
+      if (!s2 || s2.expiresAt < now) delete this.data.sessions[k];
     }
     this.save();
     return token;
@@ -358,6 +405,7 @@ class Store {
       this.save();
       return null;
     }
+    session.lastSeen = Date.now();
     return this.getUser(session.userId);
   }
 
@@ -368,10 +416,51 @@ class Store {
   }
 
   revokeAllSessions(userId) {
-    for (const [k, s] of Object.entries(this.data.sessions)) {
-      if (s.userId === userId) delete this.data.sessions[k];
+    for (const [k, sess] of Object.entries(this.data.sessions)) {
+      if (sess.userId === userId) delete this.data.sessions[k];
     }
     this.save();
+  }
+
+  listSessions(userId, currentToken) {
+    const currentKey = currentToken ? hashToken(String(currentToken)) : '';
+    return Object.entries(this.data.sessions || {})
+      .filter(([, sess]) => sess && sess.userId === userId)
+      .map(([key, sess]) => ({
+        id: key.slice(0, 16),
+        key,
+        current: key === currentKey,
+        deviceName: sess.deviceName || 'Unknown device',
+        platform: sess.platform || '',
+        createdAt: sess.createdAt || 0,
+        lastSeen: sess.lastSeen || sess.createdAt || 0,
+        expiresAt: sess.expiresAt || 0
+      }))
+      .sort((a,b)=>Number(b.current)-Number(a.current)||(b.lastSeen-a.lastSeen));
+  }
+
+  revokeSessionByKey(userId, keyOrId, currentToken) {
+    const currentKey = currentToken ? hashToken(String(currentToken)) : '';
+    for (const [k, sess] of Object.entries(this.data.sessions || {})) {
+      if (sess.userId !== userId) continue;
+      if (k === keyOrId || k.slice(0,16) === keyOrId) {
+        if (k === currentKey) return { ok:false, error:'Use log out for this device.' };
+        delete this.data.sessions[k];
+        this.save();
+        return { ok:true };
+      }
+    }
+    return { ok:false, error:'Session not found.' };
+  }
+
+  revokeOtherSessions(userId, currentToken) {
+    const currentKey = currentToken ? hashToken(String(currentToken)) : '';
+    let count = 0;
+    for (const [k, sess] of Object.entries(this.data.sessions || {})) {
+      if (sess.userId === userId && k !== currentKey) { delete this.data.sessions[k]; count++; }
+    }
+    this.save();
+    return { ok:true, count };
   }
 
   // ---------- friends ----------

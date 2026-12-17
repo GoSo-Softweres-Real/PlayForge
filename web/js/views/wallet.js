@@ -2,12 +2,11 @@ import { api } from '../api.js';
 import { state, setUser } from '../state.js';
 import { icon, esc, fmt, timeAgo } from '../util.js';
 import { toast, notifyError, setButtonLoading, showModal } from '../ui.js';
-import { cardPayload, cardLink, openQrModal } from '../qr.js';
+import { cardPayload, cardLink, giftPayload, giftLink, openQrModal, openScannerModal, parseQrPayload } from '../qr.js';
 
 function openCardQr(card) {
   const ownerId = state.user?.id || 'local';
   const payload = cardPayload(card.id, ownerId);
-  const link = cardLink(card.id, ownerId);
   openQrModal({
     title: 'PlayForge Card QR',
     subtitle: (card.name || 'Card') + ' — scan with PlayForge scanner',
@@ -17,41 +16,126 @@ function openCardQr(card) {
   });
 }
 
+function openGiftQr(code) {
+  const payload = giftPayload(code);
+  const link = giftLink(code);
+  openQrModal({
+    title: 'Gift Code QR',
+    subtitle: 'Scan to redeem this PlayForge gift code',
+    link: link,
+    code: code,
+    hint: 'Scanning this QR opens the redeem page. Signed-in players can redeem it for Forge Coins and Forge Points.'
+  });
+}
+
 function printCard(card) {
   const owner = state.user?.username || 'Player';
   const ownerId = state.user?.id || 'local';
   const payload = cardPayload(card.id, ownerId);
-  const w = window.open('', '_blank', 'width=720,height=900');
+  const link = cardLink(card.id, ownerId);
+  const w = window.open('', '_blank', 'width=900,height=700');
   if (!w) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Card</title>
   <style>
     body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
-    .card{max-width:420px;margin:0 auto;background:linear-gradient(180deg,#1a1440,#0f172a);border:2px solid #7c5cff;border-radius:24px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-    .art{font-size:64px;text-align:center}.name{font-size:28px;font-weight:800;text-align:center;margin:10px 0}.meta{text-align:center;color:#cbd5ff}
-    .perk{text-align:center;margin:12px 0;color:#dbe4ff}.qr{display:flex;justify-content:center;margin:18px 0}.owner{text-align:center;color:#9fb0e8;font-size:14px}
-    .brand{text-align:center;font-weight:800;letter-spacing:2px;color:#a78bfa;margin-bottom:10px}
-    @media print{body{background:white;color:#111}.card{box-shadow:none}}
+    .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+    .card{width:340px;height:520px;border-radius:28px;padding:24px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+    .front{background:linear-gradient(180deg,#2a1b5e 0%,#121a33 100%);border:2px solid #8b5cf6}
+    .back{background:linear-gradient(180deg,#0f172a 0%,#111827 100%);border:2px solid #334155}
+    .brand{font-weight:900;letter-spacing:2px;color:#c4b5fd;font-size:13px}
+    .art{font-size:72px;text-align:center;margin:28px 0 10px}
+    .name{font-size:28px;font-weight:900;text-align:center;margin:10px 0}
+    .meta,.perk,.owner,.small{color:#cbd5ff;text-align:center}
+    .perk{margin:14px 0;font-size:14px;line-height:1.5}
+    .qr{display:flex;justify-content:center;margin:18px 0;background:white;padding:10px;border-radius:16px;width:180px;height:180px;margin-left:auto;margin-right:auto}
+    .label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#94a3b8;text-align:center;margin-bottom:8px}
+    .footer{position:absolute;bottom:22px;left:24px;right:24px;text-align:center;color:#94a3b8;font-size:12px}
+    @media print{body{background:white;padding:0}.card{box-shadow:none;break-inside:avoid}}
   </style></head><body>
-  <div class="card">
-    <div class="brand">PLAYFORGE WALLET CARD</div>
-    <div class="art">${esc(card.art || '🃏')}</div>
-    <div class="name">${esc(card.name)}</div>
-    <div class="meta">${esc(card.rarity || 'card')} • ${esc(owner)}</div>
-    <div class="perk">${esc(card.perk || '')}</div>
-    <div class="qr"><div id="qrcode"></div></div>
-    <div class="owner">Scan with PlayForge to open this card</div>
+  <h2 style="text-align:center;margin:0 0 18px">PlayForge Wallet Card</h2>
+  <div class="wrap">
+    <div class="card front">
+      <div class="brand">⚡ PLAYFORGE</div>
+      <div class="art">${esc(card.art || '🃏')}</div>
+      <div class="name">${esc(card.name)}</div>
+      <div class="meta">${esc(card.rarity || 'card')} • ${esc(owner)}</div>
+      <div class="perk">${esc(card.perk || 'A PlayForge collectible card.')}</div>
+      <div class="footer">PlayForge Wallet Card • Front</div>
+    </div>
+    <div class="card back">
+      <div class="brand">⚡ PLAYFORGE</div>
+      <div style="text-align:center;font-size:22px;font-weight:800;margin:24px 0 6px">Scan to open card</div>
+      <div class="small">Owner: ${esc(owner)}</div>
+      <div class="qr"><div id="qrcode"></div></div>
+      <div class="label">Card QR</div>
+      <div class="small" style="word-break:break-all;font-size:11px;padding:0 8px">${esc(payload)}</div>
+      <div class="footer">PlayForge Wallet Card • Back</div>
+    </div>
   </div>
   <script>window.__PAYLOAD=${JSON.stringify(payload)};</script>
   <script src="${location.origin}/vendor/qrcode.js"></script>
   <script>
-    try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 180, height: 180, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
+    try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 160, height: 160, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
+    setTimeout(()=>window.print(), 500);
+  </script></body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+function printGiftCard(code, reward = { coins: 500, points: 250 }) {
+  const payload = giftPayload(code);
+  const link = giftLink(code);
+  const w = window.open('', '_blank', 'width=980,height=760');
+  if (!w) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Gift Card</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
+    .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+    .card{width:420px;min-height:260px;border-radius:28px;padding:28px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+    .front{background:radial-gradient(circle at top right,#8b5cf6 0%,#24124f 35%,#10172a 100%);border:2px solid #a78bfa}
+    .back{background:linear-gradient(180deg,#0f172a 0%,#121826 100%);border:2px solid #475569}
+    .brand{font-weight:900;letter-spacing:2px;color:#ddd6fe;font-size:13px}
+    .title{font-size:40px;font-weight:900;margin:28px 0 8px;line-height:1}
+    .sub{color:#dbe4ff;line-height:1.6}
+    .code{margin-top:20px;padding:16px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);font-family:ui-monospace,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:1px;text-align:center}
+    .reward{margin-top:16px;color:#c4b5fd;font-weight:700}
+    .qr{display:flex;justify-content:center;margin:16px 0;background:white;padding:10px;border-radius:16px;width:170px;height:170px}
+    .row{display:flex;gap:20px;align-items:center}
+    .small{font-size:12px;color:#b8c4df;word-break:break-all;line-height:1.5}
+    @media print{body{background:white;padding:0}.card{box-shadow:none;break-inside:avoid}}
+  </style></head><body>
+  <h2 style="text-align:center;margin:0 0 18px">PlayForge Gift Game Card</h2>
+  <div class="wrap">
+    <div class="card front">
+      <div class="brand">⚡ PLAYFORGE GIFT CARD</div>
+      <div class="title">Game<br>Gift Card</div>
+      <div class="sub">Redeem for Forge Coins and Forge Points.<br>Works on GoSo Softweres PlayForge platforms.</div>
+      <div class="reward">🎁 ${esc(String(reward.coins||0))} Forge Coins • 💎 ${esc(String(reward.points||0))} Forge Points</div>
+      <div style="position:absolute;right:24px;bottom:20px;color:#c4b5fd;font-weight:700">playforge</div>
+    </div>
+    <div class="card back">
+      <div class="brand">REDEEM DETAILS</div>
+      <div class="row" style="margin-top:18px">
+        <div class="qr"><div id="qrcode"></div></div>
+        <div style="flex:1">
+          <div class="small" style="margin-bottom:8px">Scan QR or enter code:</div>
+          <div class="code" style="margin-top:0;font-size:20px">${esc(code)}</div>
+          <div class="small" style="margin-top:12px">Redeem: ${esc(link)}</div>
+        </div>
+      </div>
+      <div class="small" style="margin-top:16px">Sign in to PlayForge Wallet, scan the QR code, or enter the code to receive rewards.</div>
+    </div>
+  </div>
+  <script>window.__PAYLOAD=${JSON.stringify(link)};</script>
+  <script src="${location.origin}/vendor/qrcode.js"></script>
+  <script>
+    try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 150, height: 150, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
     setTimeout(()=>window.print(), 500);
   </script></body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 }
 
 export async function renderWallet(root) {
-  root.innerHTML = `<div class="page-head"><div><h1 class="page-title">PlayForge Wallet</h1><p class="page-sub">Forge Coins, Forge Points, and your PlayForge Cards.</p></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading wallet...</span></div></div>`;
+  root.innerHTML = `<div class="page-head"><div><h1 class="page-title">PlayForge Wallet</h1><p class="page-sub">Forge Coins, Forge Points, gift codes, and cards.</p></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading wallet...</span></div></div>`;
   try {
     const w = await api.wallet();
     const cards = w.cards || [];
@@ -60,14 +144,28 @@ export async function renderWallet(root) {
       <div class="page-head">
         <div>
           <h1 class="page-title">PlayForge Wallet</h1>
-          <p class="page-sub">Earn Forge Coins and Forge Points by playing, then collect PlayForge Cards. Cards can be printed with a QR code that scans in PlayForge.</p>
+          <p class="page-sub">Earn Forge Coins and Forge Points, redeem gift codes, scan QR rewards, and collect PlayForge Cards.</p>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn primary" id="wallet-scan-qr">${icon('qr',16)} Scan QR</button>
+          <button class="btn subtle" id="wallet-make-gift-card">${icon('gift',16)} Gift Card</button>
         </div>
       </div>
 
       <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px">
         <div class="card"><div class="muted small">Forge Coins</div><div style="font-size:34px;font-weight:800;margin-top:6px">🪙 ${fmt(w.coins || 0)}</div><p class="muted small" style="margin-top:8px">Used for shop items and cards.</p></div>
-        <div class="card"><div class="muted small">Forge Points</div><div style="font-size:34px;font-weight:800;margin-top:6px">💠 ${fmt(w.forgePoints || 0)}</div><p class="muted small" style="margin-top:8px">Earned from battles and daily rewards.</p></div>
-        <div class="card"><div class="muted small">PlayForge Cards</div><div style="font-size:34px;font-weight:800;margin-top:6px">🃏 ${fmt(cards.length)}</div><p class="muted small" style="margin-top:8px">Collect cards to flex in your profile.</p></div>
+        <div class="card"><div class="muted small">Forge Points</div><div style="font-size:34px;font-weight:800;margin-top:6px">💎 ${fmt(w.forgePoints || 0)}</div><p class="muted small" style="margin-top:8px">Earned from battles and rewards.</p></div>
+        <div class="card"><div class="muted small">PlayForge Cards</div><div style="font-size:34px;font-weight:800;margin-top:6px">🃏 ${fmt(cards.length)}</div><p class="muted small" style="margin-top:8px">Collect cards and scan/share them.</p></div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="section-head"><h2>${icon('gift',16)} Redeem gift code</h2></div>
+        <p class="muted small" style="margin-top:6px">Enter a PlayForge gift code or scan a gift QR to get Forge Coins and Forge Points.</p>
+        <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+          <input id="gift-code-input" class="input" placeholder="D0DD1-E3ILX-11DDP-33XXC" style="flex:1;min-width:220px" />
+          <button class="btn primary" id="redeem-gift-btn">Redeem</button>
+          <button class="btn ghost" id="gift-qr-btn">Show QR</button>
+        </div>
       </div>
 
       <div class="card" style="margin-bottom:14px">
@@ -79,7 +177,7 @@ export async function renderWallet(root) {
               <div style="font-size:34px">${esc(c.art || '🃏')}</div>
               <strong style="display:block;margin-top:8px">${esc(c.name)}</strong>
               <div class="muted small">${esc(c.rarity)} • ${esc(c.perk || '')}</div>
-              <div class="muted small" style="margin:8px 0">🪙 ${c.priceCoins} ${c.pricePoints ? `or 💠 ${c.pricePoints}` : ''}</div>
+              <div class="muted small" style="margin:8px 0">🪙 ${c.priceCoins} ${c.pricePoints ? `or 💎 ${c.pricePoints}` : ''}</div>
               ${owned ? `<span class="badge green">Owned</span>` : `<div class="row" style="gap:8px;flex-wrap:wrap">
                 <button class="btn primary tiny" data-buy-card="${esc(c.id)}" data-currency="coins">Buy (Coins)</button>
                 ${c.pricePoints ? `<button class="btn subtle tiny" data-buy-card="${esc(c.id)}" data-currency="points">Buy (Points)</button>` : ''}
@@ -108,6 +206,51 @@ export async function renderWallet(root) {
           </div>
         </div>
       </div>`;
+
+    root.querySelector('#redeem-gift-btn').addEventListener('click', async (e) => {
+      const code = root.querySelector('#gift-code-input').value.trim();
+      if (!code) return toast({ type:'warn', message:'Enter a gift code first.' });
+      setButtonLoading(e.currentTarget, true, 'Redeeming...');
+      try {
+        const res = await api.redeemGiftCode(code);
+        if (res.user) setUser(res.user);
+        toast({ type:'success', message:`Redeemed! +${res.coinsAwarded} coins, +${res.pointsAwarded} points.`, icon:'gift' });
+        renderWallet(root);
+      } catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
+    });
+    root.querySelector('#gift-qr-btn').addEventListener('click', () => {
+      const code = root.querySelector('#gift-code-input').value.trim() || 'G1FT9-PF7X2-AR4D1-K8M3Q';
+      openGiftQr(code);
+    });
+    root.querySelector('#wallet-make-gift-card').addEventListener('click', () => {
+      const code = root.querySelector('#gift-code-input').value.trim() || 'G1FT9-PF7X2-AR4D1-K8M3Q';
+      printGiftCard(code, { coins: 500, points: 250 });
+    });
+    root.querySelector('#wallet-scan-qr').addEventListener('click', () => {
+      openScannerModal({
+        title: 'Scan PlayForge QR',
+        onResult: async (raw) => {
+          const payload = parseQrPayload(raw);
+          if (!payload) return toast({ type:'warn', message:'QR not recognized.' });
+          if (payload.type === 'gift') {
+            try {
+              const res = await api.redeemGiftCode(payload.code);
+              if (res.user) setUser(res.user);
+              toast({ type:'success', message:`Gift redeemed! +${res.coinsAwarded} coins, +${res.pointsAwarded} points.` });
+              renderWallet(root);
+            } catch (err) { notifyError(err); }
+            return;
+          }
+          if (payload.type === 'card') {
+            toast({ type:'info', message:`Card QR scanned: ${payload.cardId}` });
+            return;
+          }
+          if (payload.type === 'room') { location.hash = '#/room/' + payload.code; return; }
+          if (payload.type === 'user') { location.hash = '#/u/' + encodeURIComponent(payload.username); return; }
+          toast({ type:'info', message:'Scanned: ' + String(raw).slice(0, 80) });
+        }
+      });
+    });
 
     root.querySelectorAll('[data-buy-card]').forEach((btn) => btn.addEventListener('click', async () => {
       setButtonLoading(btn, true, 'Buying...');

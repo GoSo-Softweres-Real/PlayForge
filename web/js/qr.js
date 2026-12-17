@@ -38,6 +38,10 @@ export function userLink(username) {
 export function parseQrPayload(raw) {
   const text = String(raw || '').trim();
   if (!text) return null;
+  const giftMatch = text.match(/(?:playforge:)?gift[:/=]([A-Z0-9-]{8,40})/i) || text.match(/#\/redeem-games\?code=([A-Z0-9-]{8,40})/i) || text.match(/[?&]gift=([A-Z0-9-]{8,40})/i);
+  if (giftMatch) return { type: 'gift', code: giftMatch[1].toUpperCase(), raw: text };
+  const cardMatch = text.match(/playforge:card:([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)/i) || text.match(/[?&]card=([A-Za-z0-9_-]+)/i);
+  if (cardMatch) return { type: 'card', cardId: cardMatch[1], ownerId: cardMatch[2] || '', raw: text };
   const roomMatch = text.match(/(?:playforge:\/\/)?(?:room|join)[/=:]([A-Za-z0-9]{4,8})/i) || text.match(/#\/room\/([A-Za-z0-9]{4,8})/i) || text.match(/[?&]code=([A-Za-z0-9]{4,8})/i);
   if (roomMatch) return { type: 'room', code: roomMatch[1].toUpperCase(), raw: text };
   const userMatch = text.match(/(?:playforge:\/\/)?(?:u|user|player)[/:]([A-Za-z0-9_]{3,20})/i) || text.match(/#\/u\/([A-Za-z0-9_]{3,20})/i);
@@ -45,9 +49,12 @@ export function parseQrPayload(raw) {
   if (/^https?:\/\/\S+$/i.test(text)) {
     try {
       const u = new URL(text);
+      const gift = u.searchParams.get('gift') || u.searchParams.get('code');
+      if ((u.hash || '').includes('redeem-games') && gift) return { type:'gift', code:String(gift).toUpperCase(), raw:text };
       return { type: 'server', url: u.origin, raw: text };
     } catch {}
   }
+  if (/^[A-Z0-9]{4,6}(?:-[A-Z0-9]{4,6}){2,6}$/i.test(text)) return { type: 'gift', code: text.toUpperCase(), raw: text };
   if (/^[A-Z2-9]{5,6}$/i.test(text)) return { type: 'room', code: text.toUpperCase(), raw: text };
   if (/^[A-Za-z0-9_]{3,20}$/.test(text)) return { type: 'user', username: text, raw: text };
   return null;
@@ -258,5 +265,16 @@ export function cardPayload(cardId, ownerId) {
 }
 
 export function cardLink(cardId, ownerId) {
-  return makeLink('wallet', { card: cardId, owner: ownerId });
+  const base = api.base || (location.protocol.startsWith('http') ? location.origin : '');
+  return base ? `${base}/#/wallet?card=${encodeURIComponent(cardId)}&owner=${encodeURIComponent(ownerId||'')}` : `#/wallet?card=${encodeURIComponent(cardId)}`;
+}
+
+export function giftPayload(code) {
+  return `playforge:gift:${String(code||'').trim().toUpperCase()}`;
+}
+
+export function giftLink(code) {
+  const base = api.base || (location.protocol.startsWith('http') ? location.origin : '');
+  const c = encodeURIComponent(String(code||'').trim().toUpperCase());
+  return base ? `${base}/#/redeem-games?code=${c}` : `#/redeem-games?code=${c}`;
 }
