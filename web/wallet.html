@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PlayForge Wallet</title>
+  <meta name="theme-color" content="#070812" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body{margin:0;background:#070812;color:#eef2ff;font-family:Outfit,system-ui,Arial,sans-serif}
+    .wrap{max-width:980px;margin:0 auto;padding:20px}
+    .top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+    .brand{font-size:28px;font-weight:900;color:#fff}.brand span{color:#a78bfa}
+    .card{background:#12162a;border:1px solid #2a3152;border-radius:22px;padding:20px;margin-bottom:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    .muted{color:#a8b3d1}.small{font-size:13px}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .grow{flex:1}
+    input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #39405f;background:#0b1020;color:#fff;box-sizing:border-box}
+    button,.btn{padding:13px 16px;border-radius:12px;border:0;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer}
+    .ghost{background:#1b2240;border:1px solid #34405f}
+    .danger{background:#3a1720;border:1px solid #7a2e3a}
+    .hidden{display:none!important}
+    .stat{font-size:34px;font-weight:900;margin-top:8px}
+    .list{display:grid;gap:10px;margin-top:10px}
+    .item{padding:12px;border:1px solid #2a3152;border-radius:14px;background:#0d1222}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#1e1a3a;color:#d8ccff;font-size:12px}
+    .qrbox{background:#fff;padding:10px;border-radius:16px;display:inline-block}
+    video{width:100%;max-width:420px;border-radius:16px;background:#000}
+    a{color:#c4b5fd}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="brand">⚡ PlayForge <span>Wallet</span></div>
+        <div class="muted small">GoSo Softweres PlayForge platform • Sign in, scan QR, redeem gifts, manage devices</div>
+      </div>
+      <div class="row">
+        <button class="ghost" id="open-scan">Scan QR</button>
+        <button class="ghost hidden" id="logout-btn">Sign out</button>
+      </div>
+    </div>
+
+    <div class="card" id="server-card">
+      <strong>PlayForge Server / Platform</strong>
+      <p class="muted small" style="margin:8px 0 12px">Works on any GoSo Softweres PlayForge platform. Set the server URL (leave blank for same-origin).</p>
+      <div class="row">
+        <input id="server-input" placeholder="https://your-playforge-server.example.com" />
+        <button id="save-server" class="ghost">Save</button>
+      </div>
+      <div class="muted small" id="server-status" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="auth-card">
+      <div class="row" style="margin-bottom:12px">
+        <button id="tab-signin" class="ghost">Sign in</button>
+        <button id="tab-signup" class="ghost">Sign up</button>
+      </div>
+      <div id="signin-form">
+        <div class="grid">
+          <div><label class="small muted">Username or email</label><input id="login" /></div>
+          <div><label class="small muted">Password</label><input id="login-password" type="password" /></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button id="signin-btn">Sign in</button></div>
+      </div>
+      <div id="signup-form" class="hidden">
+        <div class="grid">
+          <div><label class="small muted">Username</label><input id="su-username" /></div>
+          <div><label class="small muted">Email</label><input id="su-email" type="email" /></div>
+          <div><label class="small muted">Password</label><input id="su-password" type="password" /></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button id="signup-btn">Create account</button></div>
+      </div>
+      <div id="auth-msg" class="muted small" style="margin-top:10px"></div>
+    </div>
+
+    <div id="app" class="hidden">
+      <div class="grid" style="margin-bottom:14px">
+        <div class="card"><div class="muted small">Forge Coins</div><div class="stat">🪙 <span id="coins">0</span></div></div>
+        <div class="card"><div class="muted small">Forge Points</div><div class="stat">💎 <span id="points">0</span></div></div>
+        <div class="card"><div class="muted small">Cards</div><div class="stat">🃏 <span id="cards-count">0</span></div></div>
+      </div>
+
+      <div class="card">
+        <strong>Redeem gift code / QR reward</strong>
+        <p class="muted small" style="margin:8px 0 12px">Scan a PlayForge gift QR or enter a code to receive Forge Coins and Forge Points.</p>
+        <div class="row">
+          <input id="redeem-code" placeholder="G1FT9-PF7X2-AR4D1-K8M3Q" />
+          <button id="redeem-btn">Redeem</button>
+          <button id="show-gift-qr" class="ghost">Gift QR</button>
+        </div>
+        <div id="redeem-msg" class="muted small" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <strong>PlayForge Wallet Card</strong>
+        <p class="muted small" style="margin:8px 0 12px">Your wallet card QR identifies this wallet on GoSo Softweres PlayForge platforms.</p>
+        <div class="row" style="align-items:flex-start">
+          <div class="qrbox"><div id="wallet-qr"></div></div>
+          <div class="grow">
+            <div><span class="pill" id="wallet-user">Player</span></div>
+            <p class="muted small" id="wallet-card-text" style="margin-top:10px;word-break:break-all"></p>
+            <div class="row" style="margin-top:10px"><button id="print-wallet-card" class="ghost">Print Wallet Card</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>My PlayForge Cards</strong>
+        <div id="cards-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <strong>Signed-in devices</strong>
+        <p class="muted small" style="margin:8px 0 12px">Devices currently signed in to your PlayForge account.</p>
+        <div id="devices" class="list"></div>
+        <div class="row" style="margin-top:12px">
+          <button id="refresh-devices" class="ghost">Refresh</button>
+          <button id="signout-others" class="danger">Sign out other devices</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="scan-card">
+      <strong>Scan QR code</strong>
+      <p class="muted small" style="margin:8px 0 12px">Point your camera at a PlayForge gift QR, card QR, or invite QR.</p>
+      <video id="scan-video" playsinline muted></video>
+      <div class="row" style="margin-top:10px">
+        <input id="scan-manual" placeholder="Or paste code/link" />
+        <button id="scan-apply">Use</button>
+        <button id="scan-close" class="ghost">Close</button>
+      </div>
+      <div id="scan-msg" class="muted small" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="vendor/jsqr.js"></script>
+  <script type="module" src="js/wallet-app.js"></script>
+</body>
+</html>

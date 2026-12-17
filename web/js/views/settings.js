@@ -110,6 +110,16 @@ export async function renderSettings(root) {
         <div data-danger></div>
       </div>
 
+      ${state.mode === 'online' ? `<div class="card" id="devices-card">
+        <div class="section-head" style="margin-bottom:6px"><h2>${icon('shield', 18)} Devices & sessions</h2></div>
+        <p class="muted small" style="margin-bottom:10px">See where your PlayForge account is signed in. You can sign out other devices.</p>
+        <div id="devices-list"><div class="loading-state"><span class="spinner"></span><span>Loading devices...</span></div></div>
+        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn subtle tiny" id="refresh-devices">${icon('refresh',14)} Refresh</button>
+          <button class="btn ghost tiny" id="signout-others">${icon('logout',14)} Sign out other devices</button>
+        </div>
+      </div>` : ''}
+
       <div class="card" data-pwa-card>
         <div class="section-head" style="margin-bottom:6px"><h2>${icon('download', 18)} Install app (PWA)</h2></div>
         <p class="muted small" style="margin-bottom:8px">Install PlayForge for a full-screen app experience. Your arcade shell and games are cached for faster loads and offline solo play.</p>
@@ -410,8 +420,45 @@ export async function renderSettings(root) {
     }
   });
 
+  async function loadDevices() {
+    const box = root.querySelector('#devices-list');
+    if (!box) return;
+    box.innerHTML = '<div class="loading-state"><span class="spinner"></span><span>Loading devices...</span></div>';
+    try {
+      const res = await api.sessions();
+      const sessions = res.sessions || [];
+      box.innerHTML = sessions.length ? sessions.map((s) => `
+        <div class="settings-row" style="align-items:flex-start">
+          <div class="grow">
+            <strong>${esc(s.deviceName || 'Unknown device')} ${s.current ? '<span class="badge green" style="margin-left:6px">This device</span>' : ''}</strong>
+            <small>${esc(s.platform || 'Web')} • Last active ${esc(timeAgo(s.lastSeen || s.createdAt))} • Signed in ${esc(timeAgo(s.createdAt))}</small>
+          </div>
+          ${s.current ? '' : `<button class="btn ghost tiny" data-revoke-session="${esc(s.id)}">Sign out</button>`}
+        </div>`).join('') : '<p class="muted small">No sessions found.</p>';
+      box.querySelectorAll('[data-revoke-session]').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await api.revokeSession(btn.dataset.revokeSession);
+          toast({ type:'success', message:'Device signed out.' });
+          loadDevices();
+        } catch (err) { notifyError(err); }
+      }));
+    } catch (err) {
+      box.innerHTML = `<p class="muted small">${esc(err.message || 'Could not load devices.')}</p>`;
+    }
+  }
+
+  root.querySelector('#refresh-devices')?.addEventListener('click', loadDevices);
+  root.querySelector('#signout-others')?.addEventListener('click', async () => {
+    try {
+      await api.revokeOtherSessions();
+      toast({ type:'success', message:'Other devices were signed out.' });
+      loadDevices();
+    } catch (err) { notifyError(err); }
+  });
+
   renderAccount();
   renderServer();
+  if (state.mode === 'online') loadDevices();
   if (api.base && !health) {
     api.checkHealth().then((res) => {
       if (disposed) return;

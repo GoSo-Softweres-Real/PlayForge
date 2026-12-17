@@ -1,0 +1,3 @@
+﻿PlayForge v1.0.0 (Windows)
+
+PlayForge Windows desktop build.

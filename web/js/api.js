@@ -512,6 +512,13 @@ class Api {
 
   async wallet() { return this.mode === 'offline' ? { coins: this.local.data?.coins||0, forgePoints: this.local.data?.forgePoints||0, cards: this.local.data?.cards||[], transactions: this.local.data?.walletTx||[], catalog: [] } : this.request('/api/wallet'); }
   async buyCard(cardId, currency='coins') { if (this.mode==='offline') throw new ApiError('Wallet requires a server account.'); return this.request('/api/wallet/buy-card', { method:'POST', body:{ cardId, currency } }); }
+  async redeemGiftCode(code) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to redeem gift codes.'); return this.request('/api/wallet/redeem', { method:'POST', body:{ code } }); }
+  async redeemQrPayload(payload) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to scan rewards.'); return this.request('/api/wallet/redeem-qr', { method:'POST', body:{ payload } }); }
+  async giftCode(code) { return this.request('/api/wallet/gift/' + encodeURIComponent(code)); }
+  async sessions() { return this.request('/api/auth/sessions'); }
+  async revokeSession(sessionId) { return this.request('/api/auth/sessions/revoke', { method:'POST', body:{ sessionId } }); }
+  async revokeOtherSessions() { return this.request('/api/auth/sessions/revoke-others', { method:'POST', body:{} }); }
+  async logoutAll() { return this.request('/api/auth/logout-all', { method:'POST', body:{} }); }
   async shop() { return this.mode === 'offline' ? { items: [], coins: this.local.data?.coins || 0, owned: [], equipped: {} } : this.request('/api/shop'); }
   async buyItem(itemId) { if (this.mode === 'offline') throw new ApiError('Shop requires a server account.'); return this.request('/api/shop/buy', { method:'POST', body:{ itemId } }); }
   async equipItem(itemId) { if (this.mode === 'offline') throw new ApiError('Cosmetics require a server account.'); return this.request('/api/shop/equip', { method:'POST', body:{ itemId } }); }
