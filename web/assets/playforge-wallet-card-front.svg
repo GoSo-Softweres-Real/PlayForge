@@ -1,28 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1012" height="640" viewBox="0 0 1012 640">
+<svg xmlns="http://www.w3.org/2000/svg" width="1012" height="638" viewBox="0 0 1012 638">
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#3b1d7a"/><stop offset="45%" stop-color="#141b3a"/><stop offset="100%" stop-color="#08131f"/>
+    <stop offset="0%" stop-color="#4c1d95"/><stop offset="35%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#0b1220"/>
   </linearGradient>
-  <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#d8ccff"/><stop offset="50%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="45%" stop-color="#ffffff" stop-opacity="0.02"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.12"/>
   </linearGradient>
-  <filter id="g"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#f3d77a"/><stop offset="100%" stop-color="#b88a2a"/>
+  </linearGradient>
+  <filter id="shadow" x="-5%" y="-5%" width="110%" height="130%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity="0.35"/></filter>
 </defs>
-<rect width="1012" height="640" rx="44" fill="url(#bg)"/>
-<ellipse cx="160" cy="120" rx="220" ry="140" fill="#8b5cf6" opacity="0.25"/>
-<ellipse cx="860" cy="520" rx="240" ry="160" fill="#22d3ee" opacity="0.16"/>
-<rect x="24" y="24" width="964" height="592" rx="32" fill="none" stroke="url(#acc)" stroke-width="3" opacity="0.95"/>
-<text x="56" y="86" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#e9ddff" letter-spacing="5">⚡ PLAYFORGE</text>
-<text x="56" y="122" font-family="Arial,sans-serif" font-size="18" fill="#aebce0" letter-spacing="4">GOSO SOFTWERES WALLET</text>
-<rect x="90" y="210" width="110" height="86" rx="14" fill="#d4b45a" opacity="0.95"/>
-<rect x="108" y="228" width="74" height="50" rx="8" fill="none" stroke="#8a6a1f" stroke-width="2"/>
-<line x1="145" y1="228" x2="145" y2="278" stroke="#8a6a1f" stroke-width="2"/>
-<text x="56" y="390" font-family="ui-monospace,Consolas,monospace" font-size="40" fill="#f3eeff" letter-spacing="6">5284  1900  7742  2026</text>
-<text x="56" y="455" font-family="Arial,sans-serif" font-size="16" fill="#aebce0" letter-spacing="3">CARDHOLDER</text>
-<text x="56" y="500" font-family="Arial Black,Arial,sans-serif" font-size="46" fill="#ffffff" letter-spacing="2">NEONFOX</text>
-<text x="520" y="455" font-family="Arial,sans-serif" font-size="16" fill="#aebce0" letter-spacing="3">VALID THRU</text>
-<text x="520" y="500" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#ffffff">12/29</text>
-<text x="760" y="500" text-anchor="end" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#c4b5fd">WALLET</text>
-<g filter="url(#g)"><circle cx="860" cy="110" r="46" fill="#8b5cf6" opacity="0.55"/><circle cx="910" cy="110" r="46" fill="#22d3ee" opacity="0.45"/></g>
-<text x="56" y="585" font-family="Arial,sans-serif" font-size="18" fill="#9fb0d8">Forge Coins • Forge Points • PlayForge Credit Wallet</text>
+<g filter="url(#shadow)"><rect x="20" y="20" width="972" height="598" rx="38" fill="url(#bg)"/></g>
+<rect x="20" y="20" width="972" height="598" rx="38" fill="url(#shine)"/>
+<ellipse cx="800" cy="120" rx="260" ry="160" fill="#a78bfa" opacity="0.16"/>
+<ellipse cx="180" cy="520" rx="260" ry="160" fill="#22d3ee" opacity="0.12"/>
+<text x="70" y="95" font-family="Arial Black,Arial,sans-serif" font-size="38" fill="#f5f3ff" letter-spacing="4">PlayForge</text>
+<text x="70" y="130" font-family="Arial,sans-serif" font-size="16" fill="#cbd5e1" letter-spacing="4">GOSO SOFTWERES CREDIT WALLET</text>
+<text x="942" y="95" text-anchor="end" font-family="Arial Black,Arial,sans-serif" font-size="28" fill="#ddd6fe">VISA</text>
+<text x="942" y="125" text-anchor="end" font-family="Arial,sans-serif" font-size="14" fill="#c4b5fd" letter-spacing="3">WALLET</text>
+<rect x="110" y="220" width="118" height="92" rx="16" fill="url(#metal)"/>
+<rect x="128" y="238" width="82" height="56" rx="8" fill="none" stroke="#8a6a1f" stroke-width="2"/>
+<line x1="169" y1="238" x2="169" y2="294" stroke="#8a6a1f" stroke-width="2"/>
+<line x1="128" y1="266" x2="210" y2="266" stroke="#8a6a1f" stroke-width="2"/>
+<path d="M270 255c20 0 20 30 40 30s20-30 40-30" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+<text x="110" y="405" font-family="ui-monospace,Consolas,monospace" font-size="52" fill="#f8fafc" letter-spacing="8">5284  1900  7742  2026</text>
+<text x="110" y="465" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">CARD HOLDER</text>
+<text x="110" y="515" font-family="Arial Black,Arial,sans-serif" font-size="44" fill="#ffffff" letter-spacing="2">NEONFOX</text>
+<text x="560" y="465" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">VALID THRU</text>
+<text x="560" y="515" font-family="Arial Black,Arial,sans-serif" font-size="36" fill="#ffffff">12/29</text>
+<circle cx="835" cy="500" r="44" fill="#8b5cf6" opacity="0.8"/>
+<circle cx="885" cy="500" r="44" fill="#22d3ee" opacity="0.72"/>
+<text x="70" y="585" font-family="Arial,sans-serif" font-size="16" fill="#cbd5e1">PlayForge Wallet • Forge Coins • Forge Points</text>
 </svg>
