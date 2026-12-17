@@ -96,14 +96,23 @@
       </div>
 
       <div class="card">
-        <strong>PlayForge Wallet Card</strong>
-        <p class="muted small" style="margin:8px 0 12px">Your wallet card QR identifies this wallet on GoSo Softweres PlayForge platforms.</p>
+        <strong>PlayForge Credit Wallet Card</strong>
+        <p class="muted small" style="margin:8px 0 12px">Credit-card style wallet. Works on PlayForge .exe/web and Wallet .apk/web.</p>
         <div class="row" style="align-items:flex-start">
           <div class="qrbox"><div id="wallet-qr"></div></div>
           <div class="grow">
             <div><span class="pill" id="wallet-user">Player</span></div>
             <p class="muted small" id="wallet-card-text" style="margin-top:10px;word-break:break-all"></p>
-            <div class="row" style="margin-top:10px"><button id="print-wallet-card" class="ghost">Print Wallet Card</button></div>
+            <div class="row" style="margin-top:10px">
+              <input id="card-name" placeholder="Card name (NeonFox)" style="max-width:220px" />
+              <button id="save-card-name" class="ghost">Save name</button>
+              <button id="print-wallet-card" class="ghost">Print Credit Card</button>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <input id="add-coins" type="number" min="0" placeholder="Add coins" style="max-width:150px" />
+              <input id="add-points" type="number" min="0" placeholder="Add points" style="max-width:150px" />
+              <button id="add-funds">Add</button>
+            </div>
           </div>
         </div>
       </div>

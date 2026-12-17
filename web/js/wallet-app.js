@@ -84,6 +84,7 @@ async function loadWallet() {
   $('coins').textContent = w.coins || 0;
   $('points').textContent = w.forgePoints || 0;
   $('cards-count').textContent = (w.cards || []).length;
+  if ($('card-name')) $('card-name').value = (w.cardProfile && w.cardProfile.name) || me?.username || 'NeonFox';
   const list = $('cards-list');
   const cards = w.cards || [];
   list.innerHTML = cards.length ? cards.map(c => `
@@ -200,16 +201,18 @@ function closeScan() {
 }
 
 function printWalletCard() {
-  const payload = $('wallet-card-text').textContent || '';
-  const name = me?.username || 'Player';
-  const w = window.open('', '_blank', 'width=900,height=700');
+  const payload = $('wallet-card-text').textContent || ((base||location.origin) + '/wallet.html');
+  const name = ($('card-name')?.value || me?.username || 'NeonFox').trim() || 'NeonFox';
+  const coins = $('coins').textContent || '0';
+  const points = $('points').textContent || '0';
+  const w = window.open('', '_blank', 'width=1100,height=800');
   if (!w) return alert('Popup blocked');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Wallet Card</title>
-  <style>body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}.wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}.card{width:340px;height:520px;border-radius:28px;padding:24px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}.front{background:linear-gradient(180deg,#1f1648,#0f172a);border:2px solid #8b5cf6}.back{background:linear-gradient(180deg,#0f172a,#111827);border:2px solid #334155}.brand{font-weight:900;letter-spacing:2px;color:#c4b5fd;font-size:13px}.name{font-size:34px;font-weight:900;text-align:center;margin:60px 0 10px}.sub{text-align:center;color:#cbd5ff}.qr{display:flex;justify-content:center;margin:30px auto;background:white;padding:10px;border-radius:16px;width:180px;height:180px}.small{text-align:center;color:#94a3b8;font-size:12px;word-break:break-all}.footer{position:absolute;bottom:22px;left:24px;right:24px;text-align:center;color:#94a3b8;font-size:12px}</style></head>
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
+  <style>body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}.wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}.card{width:420px;height:265px;border-radius:22px;padding:22px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}.front{background:linear-gradient(135deg,#3b1d7a,#141b3a 55%,#08131f);border:2px solid #8b5cf6}.back{background:linear-gradient(135deg,#10172a,#17122d 55%,#08111f);border:2px solid #475569}.brand{font-weight:900;letter-spacing:3px;color:#e9ddff;font-size:18px}.chip{width:64px;height:48px;border-radius:10px;background:#d4b45a;margin-top:28px}.num{margin-top:24px;font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px}.label{font-size:10px;color:#b8c4df;letter-spacing:2px;margin-top:18px}.name{font-size:24px;font-weight:900;margin-top:4px}.row{display:flex;gap:24px}.mag{position:absolute;left:0;right:0;top:50px;height:58px;background:#090b14}.sig{margin-top:92px;background:#eef2ff;color:#334155;padding:14px;border-radius:8px;text-align:right;font-size:16px}.qr{position:absolute;right:22px;top:120px;background:#fff;padding:8px;border-radius:12px}.small{font-size:12px;color:#cbd5ff;margin-top:10px}</style></head>
   <body><div class="wrap">
-    <div class="card front"><div class="brand">⚡ PLAYFORGE WALLET</div><div class="name">${esc(name)}</div><div class="sub">GoSo Softweres PlayForge Wallet</div><div class="sub" style="margin-top:20px">Use this card to access your wallet across PlayForge platforms.</div><div class="footer">Front</div></div>
-    <div class="card back"><div class="brand">⚡ PLAYFORGE WALLET</div><div class="qr"><div id="qrcode"></div></div><div class="small">${esc(payload)}</div><div class="footer">Scan with PlayForge Wallet • Back</div></div>
-  </div><script src="${location.origin}/vendor/qrcode.js"></script><script>try{new QRCode(document.getElementById('qrcode'),{text:${JSON.stringify(payload)},width:160,height:160,margin:1});}catch(e){document.getElementById('qrcode').textContent=${JSON.stringify(payload)};} setTimeout(()=>window.print(),500);</script></body></html>`);
+    <div class="card front"><div class="brand">⚡ PLAYFORGE</div><div style="font-size:11px;color:#b8c4df;letter-spacing:2px;margin-top:4px">GOSO SOFTWERES WALLET</div><div class="chip"></div><div class="num">5284 1900 7742 2026</div><div class="row"><div><div class="label">CARDHOLDER</div><div class="name">${esc(name)}</div></div><div><div class="label">BALANCE</div><div class="name" style="font-size:16px;margin-top:8px">🪙 ${esc(coins)} • 💎 ${esc(points)}</div></div></div></div>
+    <div class="card back"><div class="brand">⚡ PLAYFORGE WALLET</div><div class="mag"></div><div class="sig">CVV 729</div><div class="small">Authorized: ${esc(name)}</div><div class="small">Scan QR to open PlayForge Wallet (web/app/.exe).</div><div class="qr"><div id="qrcode"></div></div></div>
+  </div><script src="${location.origin}/vendor/qrcode.js"></script><script>try{new QRCode(document.getElementById('qrcode'),{text:${JSON.stringify((base||location.origin) + '/wallet.html')},width:110,height:110,margin:1});}catch(e){document.getElementById('qrcode').textContent=${JSON.stringify((base||location.origin) + '/wallet.html')};} setTimeout(()=>window.print(),500);</script></body></html>`);
   w.document.close();
 }
 
@@ -225,6 +228,8 @@ $('logout-btn').onclick = async () => { try { await req('/api/auth/logout',{meth
 $('redeem-btn').onclick = async () => { try { await redeemCode($('redeem-code').value.trim()); } catch(e){ setMsg('redeem-msg', e.message); } };
 $('show-gift-qr').onclick = () => { const code = $('redeem-code').value.trim() || 'G1FT9-PF7X2-AR4D1-K8M3Q'; const link = (base||location.origin) + '/#/redeem-games?code=' + encodeURIComponent(code); $('wallet-card-text').textContent = link; renderQr($('wallet-qr'), link); setMsg('redeem-msg','Showing gift QR for ' + code, true); };
 $('print-wallet-card').onclick = printWalletCard;
+$('save-card-name').onclick = async () => { try { const name = ($('card-name').value||'NeonFox').trim() || 'NeonFox'; await req('/api/wallet/card-profile', { method:'POST', body:{ name } }); setMsg('redeem-msg','Card name saved.', true); $('wallet-user').textContent = name; await loadWallet(); } catch(e){ setMsg('redeem-msg', e.message); } };
+$('add-funds').onclick = async () => { try { const coins = Number($('add-coins').value||0); const points = Number($('add-points').value||0); await req('/api/wallet/topup', { method:'POST', body:{ coins, points, note:'Wallet top up' } }); setMsg('redeem-msg','Wallet updated.', true); $('add-coins').value=''; $('add-points').value=''; await loadWallet(); } catch(e){ setMsg('redeem-msg', e.message); } };
 $('refresh-devices').onclick = loadDevices;
 $('signout-others').onclick = async () => { try { await req('/api/auth/sessions/revoke-others',{method:'POST',body:{}}); await loadDevices(); } catch(e){ alert(e.message); } };
 $('open-scan').onclick = openScan;

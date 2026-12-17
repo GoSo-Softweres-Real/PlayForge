@@ -545,6 +545,20 @@ function createApi({ store, realtime, config }) {
     res.json({ ...result, user: publicUser(store.getUser(req.user.id), { self: true, online: realtime?.isOnline(req.user.id) }) });
   });
 
+  router.post('/wallet/topup', authUser, (req, res) => {
+    const coins = Number(req.body?.coins || 0);
+    const points = Number(req.body?.points || 0);
+    const result = store.topUpWallet(req.user.id, coins, points, String(req.body?.note || 'Wallet top up'));
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, wallet: store.walletFor(req.user.id), user: publicUser(store.getUser(req.user.id), { self: true, online: realtime?.isOnline(req.user.id) }) });
+  });
+
+  router.post('/wallet/card-profile', authUser, (req, res) => {
+    const result = store.setCardProfile(req.user.id, { name: req.body?.name });
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, wallet: store.walletFor(req.user.id) });
+  });
+
   router.post('/wallet/buy-card', authUser, (req, res) => {
     const result = store.buyCard(req.user.id, String(req.body?.cardId || ''), String(req.body?.currency || 'coins'));
     if (!result.ok) return res.status(400).json({ error: result.error });

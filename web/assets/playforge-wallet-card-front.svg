@@ -1,36 +1,28 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1400" viewBox="0 0 900 1400">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2a165f"/>
-      <stop offset="45%" stop-color="#121a39"/>
-      <stop offset="100%" stop-color="#08111f"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#c4b5fd"/>
-      <stop offset="50%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#22d3ee"/>
-    </linearGradient>
-    <filter id="glow"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>
-  <rect width="900" height="1400" rx="56" fill="url(#bg)"/>
-  <ellipse cx="180" cy="180" rx="220" ry="160" fill="#7c3aed" opacity="0.28"/>
-  <ellipse cx="760" cy="1120" rx="260" ry="200" fill="#22d3ee" opacity="0.18"/>
-  <rect x="36" y="36" width="828" height="1328" rx="40" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.9"/>
-  <rect x="62" y="62" width="776" height="1276" rx="28" fill="none" stroke="#8b5cf6" stroke-width="1.5" opacity="0.35"/>
-  <text x="72" y="120" font-family="Arial Black, Arial, sans-serif" font-size="34" fill="#ddd6fe" letter-spacing="6">⚡ PLAYFORGE</text>
-  <text x="72" y="170" font-family="Arial, sans-serif" font-size="22" fill="#9fb0d8" letter-spacing="4">GOSO SOFTWERES WALLET</text>
-  <g filter="url(#glow)">
-    <circle cx="450" cy="430" r="150" fill="none" stroke="url(#accent)" stroke-width="4"/>
-    <circle cx="450" cy="430" r="110" fill="none" stroke="#a78bfa" stroke-width="2" opacity="0.7"/>
-    <text x="450" y="455" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="120" fill="#ffffff">⚡</text>
-  </g>
-  <text x="450" y="700" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="84" fill="#ffffff">PLAYFORGE</text>
-  <text x="450" y="770" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" fill="#c4b5fd" letter-spacing="10">WALLET CARD</text>
-  <rect x="90" y="900" width="720" height="180" rx="24" fill="rgba(0,0,0,0.25)" stroke="#4b5a86" />
-  <text x="130" y="960" font-family="Arial, sans-serif" font-size="22" fill="#9fb0d8" letter-spacing="3">CARDHOLDER</text>
-  <text x="130" y="1035" font-family="Arial Black, Arial, sans-serif" font-size="54" fill="#ffffff">PLAYER NAME</text>
-  <text x="90" y="1185" font-family="Arial, sans-serif" font-size="24" fill="#cbd5ff">Forge Coins • Forge Points • Gift Rewards</text>
-  <text x="90" y="1235" font-family="Arial, sans-serif" font-size="22" fill="#94a3b8">Works across GoSo Softweres PlayForge platforms</text>
-  <text x="90" y="1325" font-family="Arial, sans-serif" font-size="20" fill="#8ea0c4">PLAYFORGE.WALLET</text>
-  <text x="828" y="1325" text-anchor="end" font-family="Arial, sans-serif" font-size="20" fill="#8ea0c4">FRONT</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1012" height="640" viewBox="0 0 1012 640">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#3b1d7a"/><stop offset="45%" stop-color="#141b3a"/><stop offset="100%" stop-color="#08131f"/>
+  </linearGradient>
+  <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#d8ccff"/><stop offset="50%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/>
+  </linearGradient>
+  <filter id="g"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1012" height="640" rx="44" fill="url(#bg)"/>
+<ellipse cx="160" cy="120" rx="220" ry="140" fill="#8b5cf6" opacity="0.25"/>
+<ellipse cx="860" cy="520" rx="240" ry="160" fill="#22d3ee" opacity="0.16"/>
+<rect x="24" y="24" width="964" height="592" rx="32" fill="none" stroke="url(#acc)" stroke-width="3" opacity="0.95"/>
+<text x="56" y="86" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#e9ddff" letter-spacing="5">⚡ PLAYFORGE</text>
+<text x="56" y="122" font-family="Arial,sans-serif" font-size="18" fill="#aebce0" letter-spacing="4">GOSO SOFTWERES WALLET</text>
+<rect x="90" y="210" width="110" height="86" rx="14" fill="#d4b45a" opacity="0.95"/>
+<rect x="108" y="228" width="74" height="50" rx="8" fill="none" stroke="#8a6a1f" stroke-width="2"/>
+<line x1="145" y1="228" x2="145" y2="278" stroke="#8a6a1f" stroke-width="2"/>
+<text x="56" y="390" font-family="ui-monospace,Consolas,monospace" font-size="40" fill="#f3eeff" letter-spacing="6">5284  1900  7742  2026</text>
+<text x="56" y="455" font-family="Arial,sans-serif" font-size="16" fill="#aebce0" letter-spacing="3">CARDHOLDER</text>
+<text x="56" y="500" font-family="Arial Black,Arial,sans-serif" font-size="46" fill="#ffffff" letter-spacing="2">NEONFOX</text>
+<text x="520" y="455" font-family="Arial,sans-serif" font-size="16" fill="#aebce0" letter-spacing="3">VALID THRU</text>
+<text x="520" y="500" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#ffffff">12/29</text>
+<text x="760" y="500" text-anchor="end" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#c4b5fd">WALLET</text>
+<g filter="url(#g)"><circle cx="860" cy="110" r="46" fill="#8b5cf6" opacity="0.55"/><circle cx="910" cy="110" r="46" fill="#22d3ee" opacity="0.45"/></g>
+<text x="56" y="585" font-family="Arial,sans-serif" font-size="18" fill="#9fb0d8">Forge Coins • Forge Points • PlayForge Credit Wallet</text>
 </svg>

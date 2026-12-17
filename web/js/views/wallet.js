@@ -134,6 +134,58 @@ function printGiftCard(code, reward = { coins: 500, points: 250 }) {
   w.document.open(); w.document.write(html); w.document.close();
 }
 
+function printWalletCreditCard(name, w={}) {
+  const link = (api.base || location.origin) + '/wallet.html';
+  const coins = w.coins || 0; const points = w.forgePoints || 0;
+  const win = window.open('', '_blank', 'width=1100,height=800');
+  if (!win) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
+    .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+    .card{width:420px;height:265px;border-radius:22px;padding:22px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+    .front{background:linear-gradient(135deg,#3b1d7a,#141b3a 55%,#08131f);border:2px solid #8b5cf6}
+    .back{background:linear-gradient(135deg,#10172a,#17122d 55%,#08111f);border:2px solid #475569}
+    .brand{font-weight:900;letter-spacing:3px;color:#e9ddff;font-size:18px}
+    .chip{width:64px;height:48px;border-radius:10px;background:#d4b45a;margin-top:28px}
+    .num{margin-top:24px;font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px}
+    .label{font-size:10px;color:#b8c4df;letter-spacing:2px;margin-top:18px}
+    .name{font-size:24px;font-weight:900;margin-top:4px}
+    .row{display:flex;gap:24px}
+    .mag{position:absolute;left:0;right:0;top:50px;height:58px;background:#090b14}
+    .sig{margin-top:92px;background:#eef2ff;color:#334155;padding:14px;border-radius:8px;text-align:right;font-size:16px}
+    .qr{position:absolute;right:22px;top:120px;background:#fff;padding:8px;border-radius:12px}
+    .small{font-size:12px;color:#cbd5ff;margin-top:10px}
+    @media print{body{background:white;padding:0}.card{box-shadow:none}}
+  </style></head><body>
+  <h2 style="text-align:center;margin:0 0 18px">PlayForge Credit Wallet Card</h2>
+  <div class="wrap">
+    <div class="card front">
+      <div class="brand">⚡ PLAYFORGE</div>
+      <div style="font-size:11px;color:#b8c4df;letter-spacing:2px;margin-top:4px">GOSO SOFTWERES WALLET</div>
+      <div class="chip"></div>
+      <div class="num">5284 1900 7742 2026</div>
+      <div class="row">
+        <div><div class="label">CARDHOLDER</div><div class="name">${esc(name)}</div></div>
+        <div><div class="label">BALANCE</div><div class="name" style="font-size:16px;margin-top:8px">🪙 ${esc(String(coins))} • 💎 ${esc(String(points))}</div></div>
+      </div>
+    </div>
+    <div class="card back">
+      <div class="brand">⚡ PLAYFORGE WALLET</div>
+      <div class="mag"></div>
+      <div class="sig">CVV 729</div>
+      <div class="small">Authorized: ${esc(name)}</div>
+      <div class="small">Scan QR to open PlayForge Wallet (web/app/.exe).</div>
+      <div class="qr"><div id="qrcode"></div></div>
+    </div>
+  </div>
+  <script>window.__LINK=${JSON.stringify(link)};</script>
+  <script src="${location.origin}/vendor/qrcode.js"></script>
+  <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:110,height:110,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;} setTimeout(()=>window.print(),500);</script>
+  </body></html>`;
+  win.document.open(); win.document.write(html); win.document.close();
+}
+
 export async function renderWallet(root) {
   root.innerHTML = `<div class="page-head"><div><h1 class="page-title">PlayForge Wallet</h1><p class="page-sub">Forge Coins, Forge Points, gift codes, and cards.</p></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading wallet...</span></div></div>`;
   try {
@@ -165,6 +217,44 @@ export async function renderWallet(root) {
           <input id="gift-code-input" class="input" placeholder="D0DD1-E3ILX-11DDP-33XXC" style="flex:1;min-width:220px" />
           <button class="btn primary" id="redeem-gift-btn">Redeem</button>
           <button class="btn ghost" id="gift-qr-btn">Show QR</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="section-head"><h2>${icon('wallet',16)} PlayForge Credit Wallet Card</h2></div>
+        <p class="muted small" style="margin-top:6px">Your credit-style PlayForge wallet card works across PlayForge .exe/web and PlayForge Wallet .apk/web.</p>
+        <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px;align-items:start">
+          <div>
+            <div style="aspect-ratio:1.586/1;max-width:420px;border-radius:22px;padding:22px;background:linear-gradient(135deg,#3b1d7a,#141b3a 55%,#08131f);border:1px solid #8b5cf6;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative;overflow:hidden">
+              <div style="font-weight:900;letter-spacing:3px;color:#e9ddff">⚡ PLAYFORGE</div>
+              <div style="margin-top:8px;font-size:12px;color:#b8c4df;letter-spacing:2px">GOSO SOFTWERES WALLET</div>
+              <div style="width:74px;height:56px;border-radius:10px;background:#d4b45a;margin-top:34px"></div>
+              <div style="margin-top:28px;font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px;color:#f3eeff">5284 1900 7742 2026</div>
+              <div style="display:flex;gap:24px;margin-top:26px;align-items:end">
+                <div><div style="font-size:11px;color:#b8c4df;letter-spacing:2px">CARDHOLDER</div><div id="wallet-card-name" style="font-size:24px;font-weight:900;margin-top:4px">${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}</div></div>
+                <div><div style="font-size:11px;color:#b8c4df;letter-spacing:2px">BALANCE</div><div style="font-size:16px;font-weight:800;margin-top:6px">🪙 ${fmt(w.coins||0)} • 💎 ${fmt(w.forgePoints||0)}</div></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="muted small">Card name</label>
+            <div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">
+              <input id="card-name-input" class="input" value="${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}" style="flex:1;min-width:180px" />
+              <button class="btn subtle" id="save-card-name">Save</button>
+            </div>
+            <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+              <button class="btn ghost" id="print-wallet-credit-card">Print/Edit Credit Card</button>
+              <button class="btn ghost" id="show-wallet-card-qr">Wallet QR</button>
+            </div>
+            <div style="margin-top:16px">
+              <div class="muted small" style="margin-bottom:8px">Add to wallet</div>
+              <div class="row" style="gap:10px;flex-wrap:wrap">
+                <input id="add-coins" class="input" type="number" min="0" placeholder="Coins" style="max-width:140px" />
+                <input id="add-points" class="input" type="number" min="0" placeholder="Points" style="max-width:140px" />
+                <button class="btn primary" id="add-funds-btn">Add</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -225,6 +315,35 @@ export async function renderWallet(root) {
     root.querySelector('#wallet-make-gift-card').addEventListener('click', () => {
       const code = root.querySelector('#gift-code-input').value.trim() || 'G1FT9-PF7X2-AR4D1-K8M3Q';
       printGiftCard(code, { coins: 500, points: 250 });
+    });
+
+    root.querySelector('#save-card-name')?.addEventListener('click', async (e) => {
+      const name = root.querySelector('#card-name-input').value.trim() || 'NeonFox';
+      setButtonLoading(e.currentTarget, true, 'Saving...');
+      try {
+        await api.setCardProfile(name);
+        toast({ type:'success', message:'Card name saved.' });
+        renderWallet(root);
+      } catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
+    });
+    root.querySelector('#add-funds-btn')?.addEventListener('click', async (e) => {
+      const coins = Number(root.querySelector('#add-coins').value || 0);
+      const points = Number(root.querySelector('#add-points').value || 0);
+      setButtonLoading(e.currentTarget, true, 'Adding...');
+      try {
+        await api.topUpWallet(coins, points);
+        toast({ type:'success', message:'Wallet updated.' });
+        renderWallet(root);
+      } catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
+    });
+    root.querySelector('#print-wallet-credit-card')?.addEventListener('click', () => {
+      const name = root.querySelector('#card-name-input').value.trim() || 'NeonFox';
+      printWalletCreditCard(name, w);
+    });
+    root.querySelector('#show-wallet-card-qr')?.addEventListener('click', () => {
+      const name = root.querySelector('#card-name-input').value.trim() || 'NeonFox';
+      const link = (api.base || location.origin) + '/wallet.html';
+      openQrModal({ title:'PlayForge Wallet QR', subtitle:name + ' wallet card', link, code:name, hint:'Scan to open PlayForge Wallet (works on web/app).' });
     });
     root.querySelector('#wallet-scan-qr').addEventListener('click', () => {
       openScannerModal({

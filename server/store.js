@@ -814,7 +814,27 @@ class Store {
   walletFor(userId) {
     const user = this.getUser(userId);
     if (!user) return null;
-    return { coins: user.coins||0, forgePoints: user.forgePoints||0, cards: user.cards||[], transactions: (user.walletTx||[]).slice(0,30), catalog: CARD_ITEMS };
+    return { coins: user.coins||0, forgePoints: user.forgePoints||0, cards: user.cards||[], transactions: (user.walletTx||[]).slice(0,30), catalog: CARD_ITEMS, cardProfile: user.cardProfile || { name: user.username || 'Player' } };
+  }
+
+  topUpWallet(userId, coins=0, points=0, note='Wallet top up') {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    coins = Math.max(0, Math.min(100000, Math.floor(Number(coins)||0)));
+    points = Math.max(0, Math.min(100000, Math.floor(Number(points)||0)));
+    if (!coins && !points) return { ok:false, error:'Enter coins or points to add.' };
+    if (coins) { user.coins = (user.coins||0) + coins; this.addWalletTx(user,'earn',coins,'coins',note); }
+    if (points) { user.forgePoints = (user.forgePoints||0) + points; this.addWalletTx(user,'earn',points,'points',note); }
+    this.save();
+    return { ok:true, coins:user.coins||0, forgePoints:user.forgePoints||0 };
+  }
+
+  setCardProfile(userId, profile={}) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    user.cardProfile = { name: String(profile.name || user.username || 'Player').slice(0,24) };
+    this.save();
+    return { ok:true, cardProfile: user.cardProfile };
   }
 
   recentOpponents(userId, limit = 8) {
