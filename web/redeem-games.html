@@ -6,51 +6,60 @@
   <title>PlayForge — Redeem Game Code</title>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
   <style>
-    body{margin:0;font-family:Outfit,system-ui,Arial,sans-serif;background:#070812;color:#eef2ff;min-height:100vh;display:grid;place-items:center;padding:24px}
-    .card{max-width:560px;width:100%;background:#101428;border:1px solid #2a2f45;border-radius:24px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-    .brand{font-weight:900;letter-spacing:1px;color:#a78bfa;margin-bottom:10px}
-    h1{margin:0 0 10px;font-size:34px} p{color:#b7c0d9;line-height:1.6}
-    input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #39405f;background:#0b1020;color:#fff;font-size:16px;box-sizing:border-box}
-    button,.btn{display:inline-flex;justify-content:center;align-items:center;padding:14px 18px;border-radius:12px;border:0;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer;text-decoration:none;font-size:15px}
-    .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-    .muted{color:#9aa4c0;font-size:14px}
-    .ok{display:none;margin-top:16px;padding:16px;border-radius:14px;background:#10261a;border:1px solid #2a6b4a}
-    .err{display:none;margin-top:16px;padding:14px;border-radius:14px;background:#2a1217;border:1px solid #7a2e3a;color:#ffd7dc}
-    code{background:#0b1020;padding:2px 6px;border-radius:6px}
+    :root{--bg:#070812;--panel:#12182a;--line:#2a3352;--text:#eef2ff;--muted:#a9b4d0;--accent:#8b5cf6;--accent2:#22d3ee}
+    *{box-sizing:border-box} body{margin:0;font-family:Outfit,system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#1a1140 0%,#070812 45%,#05060d 100%);color:var(--text);min-height:100vh;display:grid;place-items:center;padding:24px}
+    .card{max-width:620px;width:100%;background:linear-gradient(180deg,rgba(18,24,42,.96),rgba(10,14,28,.96));border:1px solid var(--line);border-radius:28px;padding:32px;box-shadow:0 30px 80px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
+    .brand{display:inline-flex;gap:10px;align-items:center;font-weight:900;letter-spacing:1px;color:#c4b5fd;margin-bottom:18px}
+    .pill{display:inline-block;padding:8px 12px;border-radius:999px;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.35);color:#ddd6fe;font-size:13px;margin-bottom:14px}
+    h1{margin:0 0 10px;font-size:clamp(32px,5vw,48px);line-height:1.05} p{color:var(--muted);line-height:1.7;margin:0 0 18px}
+    label{display:block;font-size:13px;color:#cbd5ff;margin:0 0 8px}
+    input{width:100%;padding:16px 18px;border-radius:16px;border:1px solid #3a4468;background:#0b1020;color:#fff;font-size:18px;outline:none;letter-spacing:1px}
+    input:focus{border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(139,92,246,.15)}
+    .row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+    button,.btn{display:inline-flex;justify-content:center;align-items:center;padding:15px 20px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--accent),#6d28d9);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;font-size:15px}
+    .ghost{background:#1a2036;border:1px solid #34405f}
+    .muted{color:var(--muted);font-size:14px}
+    .ok,.err{display:none;margin-top:18px;padding:18px;border-radius:16px}
+    .ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35)}
+    .err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fecaca}
+    .codehint{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1020;padding:10px 12px;border-radius:10px;border:1px solid #2a3352;display:inline-block;color:#dbe4ff}
   </style>
 </head>
 <body>
   <div class="card">
     <div class="brand">⚡ PLAYFORGE</div>
-    <h1>Redeem your game code</h1>
-    <p>Enter your PlayForge game code to unlock the Windows game download.</p>
-    <label class="muted" for="code">Game code</label>
-    <input id="code" placeholder="Enter code (e.g. PLAYFORGE-DAD-2026)" autocomplete="off" />
+    <div class="pill">Secure game code redemption</div>
+    <h1>Redeem your<br>PlayForge code</h1>
+    <p>Enter your game code to unlock your Windows PlayForge download.</p>
+    <label for="code">Game code</label>
+    <input id="code" placeholder="D0DD1-E3ILX-11DDP-33XXC" autocomplete="off" />
     <div class="row">
-      <button id="redeem">Redeem code</button>
-      <a class="btn" style="background:#232947" href="./#/">Open web version</a>
+      <button id="redeem">Redeem & Unlock</button>
+      <a class="btn ghost" href="./#/">Open web version</a>
     </div>
     <div id="err" class="err">That code didn’t work. Please check the code and try again.</div>
     <div id="ok" class="ok">
-      <strong>Code redeemed!</strong>
-      <p style="margin:8px 0 14px">Your PlayForge Windows game is ready.</p>
+      <strong style="font-size:20px">Code redeemed successfully!</strong>
+      <p style="margin:10px 0 16px">Your PlayForge Windows game is ready to download.</p>
       <a class="btn" id="download" href="https://github.com/PlayForgeStudios-Real/PlayForge/releases/latest/download/PlayForge-1.0.0.exe">Download PlayForge.exe</a>
-      <p class="muted" style="margin-top:12px">If the download link is unavailable, ask the sender for the PlayForge.exe file directly.</p>
+      <p class="muted" style="margin-top:14px">If the download link isn’t available yet, ask the sender for the PlayForge.exe file.</p>
     </div>
-    <p class="muted" style="margin-top:18px">From PlayForge.</p>
+    <p class="muted" style="margin-top:20px">Example format: <span class="codehint">D0DD1-E3ILX-11DDP-33XXC</span></p>
   </div>
   <script>
-    const VALID = new Set(['PLAYFORGE-DAD-2026']);
+    const VALID = new Set(['D0DD1-E3ILX-11DDP-33XXC','PLAYFORGE-DAD-2026']);
     const input = document.getElementById('code');
     const ok = document.getElementById('ok');
     const err = document.getElementById('err');
-    document.getElementById('redeem').addEventListener('click', () => {
+    function redeem() {
       const value = (input.value || '').trim().toUpperCase();
       const valid = VALID.has(value);
       ok.style.display = valid ? 'block' : 'none';
       err.style.display = valid ? 'none' : 'block';
-    });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('redeem').click(); });
+    }
+    document.getElementById('redeem').addEventListener('click', redeem);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') redeem(); });
+    input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
   </script>
 </body>
 </html>
