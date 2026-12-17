@@ -25,8 +25,6 @@
     .err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fecaca}
     .codehint{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1020;padding:10px 12px;border-radius:10px;border:1px solid #2a3352;display:inline-block;color:#dbe4ff}
     .redeemed{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#a7f3d0;font-size:15px;letter-spacing:1px}
-    .warn{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);color:#fde68a;font-size:13px;line-height:1.6}
-    .warn a{color:#fde68a}
   </style>
 </head>
 <body>
@@ -47,10 +45,7 @@
       <p style="margin:10px 0 4px">Code: <span class="redeemed" id="okcode"></span></p>
       <p style="margin:0 0 16px">Your PlayForge Windows game is ready to download.</p>
       <a class="btn" id="download" href="https://github.com/GoSo-Softweres-Real/PlayForge/releases/latest/download/PlayForge-1.0.0.exe">Download PlayForge.exe</a>
-      <div class="warn" id="warn">
-        The PlayForge.exe build isn’t uploaded to this repo yet, so that link may not work. Ask Rhys for the file, or grab the
-        <a href="https://github.com/GoSo-Softweres-Real/PlayForge/raw/main/dist/PlayForge.apk">Android build</a> in the meantime.
-      </div>
+      <p class="muted" style="margin:14px 0 0;font-size:13px">Windows 10/11 &middot; 72 MB. If the download doesn’t start, ask Rhys for the PlayForge.exe file. Also on <a href="https://github.com/GoSo-Softweres-Real/PlayForge/raw/main/dist/PlayForge.apk" style="color:#c4b5fd">Android</a>.</p>
     </div>
     <p class="muted" style="margin-top:20px">Example format: <span class="codehint">D0DD1-E3ILX-11DDP-33XXC</span></p>
   </div>
@@ -67,7 +62,6 @@
     const ok = document.getElementById('ok');
     const err = document.getElementById('err');
     const okcode = document.getElementById('okcode');
-    const warn = document.getElementById('warn');
     const dl = document.getElementById('download');
 
     const canon = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -106,15 +100,7 @@
       err.style.display = 'none';
       ok.style.display = 'block';
       okcode.textContent = raw.toUpperCase();
-      warn.style.display = 'none';
 
-      // Only promise a download if the build is actually reachable.
-      try {
-        const head = await fetch(DOWNLOAD, { method: 'HEAD' });
-        if (!head.ok) warn.style.display = 'block';
-      } catch (e) {
-        warn.style.display = 'block';
-      }
       ok.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
