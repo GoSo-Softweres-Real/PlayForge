@@ -10,7 +10,6 @@
     *{box-sizing:border-box} body{margin:0;font-family:Outfit,system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#1a1140 0%,#070812 45%,#05060d 100%);color:var(--text);min-height:100vh;display:grid;place-items:center;padding:24px}
     .card{max-width:620px;width:100%;background:linear-gradient(180deg,rgba(18,24,42,.96),rgba(10,14,28,.96));border:1px solid var(--line);border-radius:28px;padding:32px;box-shadow:0 30px 80px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
     .brand{display:inline-flex;gap:10px;align-items:center;font-weight:900;letter-spacing:1px;color:#c4b5fd;margin-bottom:18px}
-    .brand img{width:28px;height:28px;border-radius:8px;display:block}
     .pill{display:inline-block;padding:8px 12px;border-radius:999px;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.35);color:#ddd6fe;font-size:13px;margin-bottom:14px}
     h1{margin:0 0 10px;font-size:clamp(32px,5vw,48px);line-height:1.05} p{color:var(--muted);line-height:1.7;margin:0 0 18px}
     label{display:block;font-size:13px;color:#cbd5ff;margin:0 0 8px}
@@ -24,102 +23,43 @@
     .ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35)}
     .err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fecaca}
     .codehint{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1020;padding:10px 12px;border-radius:10px;border:1px solid #2a3352;display:inline-block;color:#dbe4ff}
-    .redeemed{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#a7f3d0;font-size:15px;letter-spacing:1px}
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="brand"><img src="assets/icons/favicon.svg" alt="" onerror="this.style.display='none'" /> PLAYFORGE</div>
+    <div class="brand">⚡ PLAYFORGE</div>
     <div class="pill">Secure game code redemption</div>
     <h1>Redeem your<br>PlayForge code</h1>
     <p>Enter your game code to unlock your Windows PlayForge download.</p>
     <label for="code">Game code</label>
-    <input id="code" placeholder="D0DD1-E3ILX-11DDP-33XXC" autocomplete="off" spellcheck="false" />
+    <input id="code" placeholder="D0DD1-E3ILX-11DDP-33XXC" autocomplete="off" />
     <div class="row">
-      <button id="redeem">Redeem &amp; Unlock</button>
+      <button id="redeem">Redeem & Unlock</button>
       <a class="btn ghost" href="./#/">Open web version</a>
     </div>
     <div id="err" class="err">That code didn’t work. Please check the code and try again.</div>
     <div id="ok" class="ok">
       <strong style="font-size:20px">Code redeemed successfully!</strong>
-      <p style="margin:10px 0 4px">Code: <span class="redeemed" id="okcode"></span></p>
-      <p style="margin:0 0 16px">Your PlayForge Windows game is ready to download.</p>
+      <p style="margin:10px 0 16px">Your PlayForge Windows game is ready to download.</p>
       <a class="btn" id="download" href="https://github.com/GoSo-Softweres-Real/PlayForge/releases/latest/download/PlayForge-1.0.0.exe">Download PlayForge.exe</a>
-      <p class="muted" style="margin:14px 0 0;font-size:13px">Windows 10/11 &middot; 72 MB. If the download doesn’t start, ask Rhys for the PlayForge.exe file. Also on <a href="https://github.com/GoSo-Softweres-Real/PlayForge/raw/main/dist/PlayForge.apk" style="color:#c4b5fd">Android</a>.</p>
+      <p class="muted" style="margin-top:14px">If the download link isn’t available yet, ask the sender for the PlayForge.exe file.</p>
     </div>
     <p class="muted" style="margin-top:20px">Example format: <span class="codehint">D0DD1-E3ILX-11DDP-33XXC</span></p>
   </div>
   <script>
-    // Codes live in codes.json so you can add one without touching this page.
-    const FALLBACK = [
-      'D0DD1-E3ILX-11DDP-33XXC',
-      'PLAYFORGE-DAD-2026',
-      'GRFG4-MMEYG-553QE-KRHRW'
-    ];
-    const DOWNLOAD = 'https://github.com/GoSo-Softweres-Real/PlayForge/releases/latest/download/PlayForge-1.0.0.exe';
-
+    const VALID = new Set(['D0DD1-E3ILX-11DDP-33XXC','PLAYFORGE-DAD-2026','G1FT9-PF7X2-AR4D1-K8M3Q']);
     const input = document.getElementById('code');
     const ok = document.getElementById('ok');
     const err = document.getElementById('err');
-    const okcode = document.getElementById('okcode');
-    const dl = document.getElementById('download');
-
-    const canon = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    let CODES = FALLBACK.slice();
-
-    async function loadCodes() {
-      try {
-        const res = await fetch('codes.json', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const list = (data.codes || [])
-          .filter((c) => (c.status || 'active') === 'active')
-          .map((c) => c.code)
-          .filter(Boolean);
-        if (list.length) CODES = Array.from(new Set(list));
-      } catch (e) { /* keep fallback list */ }
+    function redeem() {
+      const value = (input.value || '').trim().toUpperCase();
+      const valid = VALID.has(value);
+      ok.style.display = valid ? 'block' : 'none';
+      err.style.display = valid ? 'none' : 'block';
     }
-
-    function setErr(message) {
-      err.textContent = message;
-      err.style.display = 'block';
-      ok.style.display = 'none';
-    }
-
-    async function redeem() {
-      const raw = input.value.trim();
-      const c = canon(raw);
-      if (!c) { setErr('Enter your game code first.'); return; }
-
-      const valid = CODES.some((x) => canon(x) === c);
-      if (!valid) {
-        setErr('That code didn’t work. Please check the code and try again.');
-        return;
-      }
-
-      err.style.display = 'none';
-      ok.style.display = 'block';
-      okcode.textContent = raw.toUpperCase();
-
-      ok.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
     document.getElementById('redeem').addEventListener('click', redeem);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') redeem(); });
-    input.addEventListener('input', () => {
-      input.value = input.value.toUpperCase();
-      if (err.style.display === 'block') err.style.display = 'none';
-    });
-
-    // A scanned QR or shared link can carry the code: ?code=XXXXX-XXXXX-XXXXX-XXXXX
-    (async function init() {
-      await loadCodes();
-      const fromUrl = new URLSearchParams(location.search).get('code');
-      if (fromUrl) {
-        input.value = fromUrl.trim().toUpperCase();
-        redeem();
-      }
-    })();
+    input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
   </script>
 </body>
 </html>
