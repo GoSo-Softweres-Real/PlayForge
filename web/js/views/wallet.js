@@ -137,51 +137,46 @@ function printGiftCard(code, reward = { coins: 500, points: 250 }) {
 function printWalletCreditCard(name, w={}) {
   const link = (api.base || location.origin) + '/wallet.html';
   const coins = w.coins || 0; const points = w.forgePoints || 0;
+  const frontImg = (location.origin || '') + '/assets/playforge-wallet-card-front.svg';
+  const backImg = (location.origin || '') + '/assets/playforge-wallet-card-back.svg';
   const win = window.open('', '_blank', 'width=1100,height=800');
   if (!win) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
   <style>
     body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
     .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
-    .card{width:420px;height:265px;border-radius:22px;padding:22px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-    .front{background:linear-gradient(135deg,#3b1d7a,#141b3a 55%,#08131f);border:2px solid #8b5cf6}
-    .back{background:linear-gradient(135deg,#10172a,#17122d 55%,#08111f);border:2px solid #475569}
-    .brand{font-weight:900;letter-spacing:3px;color:#e9ddff;font-size:18px}
-    .chip{width:64px;height:48px;border-radius:10px;background:#d4b45a;margin-top:28px}
-    .num{margin-top:24px;font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px}
-    .label{font-size:10px;color:#b8c4df;letter-spacing:2px;margin-top:18px}
-    .name{font-size:24px;font-weight:900;margin-top:4px}
-    .row{display:flex;gap:24px}
-    .mag{position:absolute;left:0;right:0;top:50px;height:58px;background:#090b14}
-    .sig{margin-top:92px;background:#eef2ff;color:#334155;padding:14px;border-radius:8px;text-align:right;font-size:16px}
-    .qr{position:absolute;right:22px;top:120px;background:#fff;padding:8px;border-radius:12px}
-    .small{font-size:12px;color:#cbd5ff;margin-top:10px}
-    @media print{body{background:white;padding:0}.card{box-shadow:none}}
+    .card{width:506px;height:319px;border-radius:24px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45);background:#111}
+    .card img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .front .name{position:absolute;left:55px;bottom:62px;font-size:28px;font-weight:900;color:#fff;letter-spacing:1px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+    .front .bal{position:absolute;left:280px;bottom:70px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+    .back .name{position:absolute;left:55px;top:198px;font-size:28px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+    .back .qr{position:absolute;right:52px;top:96px;background:#fff;padding:8px;border-radius:12px;width:132px;height:132px;display:flex;align-items:center;justify-content:center}
+    .tools{max-width:1040px;margin:0 auto 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input{padding:10px 12px;border-radius:10px;border:1px solid #39405f;background:#0b1020;color:#fff}
+    button{padding:10px 14px;border-radius:10px;border:0;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer}
+    @media print{.tools{display:none}body{background:white;padding:0}.card{box-shadow:none}}
   </style></head><body>
-  <h2 style="text-align:center;margin:0 0 18px">PlayForge Credit Wallet Card</h2>
+  <div class="tools">
+    <strong>PlayForge Credit Wallet Card</strong>
+    <input id="name" value="${esc(name)}" />
+    <button onclick="applyName()">Update name</button>
+    <button onclick="window.print()">Print</button>
+  </div>
   <div class="wrap">
     <div class="card front">
-      <div class="brand">⚡ PLAYFORGE</div>
-      <div style="font-size:11px;color:#b8c4df;letter-spacing:2px;margin-top:4px">GOSO SOFTWERES WALLET</div>
-      <div class="chip"></div>
-      <div class="num">5284 1900 7742 2026</div>
-      <div class="row">
-        <div><div class="label">CARDHOLDER</div><div class="name">${esc(name)}</div></div>
-        <div><div class="label">BALANCE</div><div class="name" style="font-size:16px;margin-top:8px">🪙 ${esc(String(coins))} • 💎 ${esc(String(points))}</div></div>
-      </div>
+      <img class="bg" src="${frontImg}" alt="Front" />
+      <div class="bal">🪙 ${esc(String(coins))} • 💎 ${esc(String(points))}</div>
+      <div class="name" id="frontName">${esc(name)}</div>
     </div>
     <div class="card back">
-      <div class="brand">⚡ PLAYFORGE WALLET</div>
-      <div class="mag"></div>
-      <div class="sig">CVV 729</div>
-      <div class="small">Authorized: ${esc(name)}</div>
-      <div class="small">Scan QR to open PlayForge Wallet (web/app/.exe).</div>
+      <img class="bg" src="${backImg}" alt="Back" />
+      <div class="name" id="backName">${esc(name)}</div>
       <div class="qr"><div id="qrcode"></div></div>
     </div>
   </div>
-  <script>window.__LINK=${JSON.stringify(link)};</script>
+  <script>window.__LINK=${JSON.stringify(link)}; function applyName(){ var n=document.getElementById('name').value||'NeonFox'; document.getElementById('frontName').textContent=n; document.getElementById('backName').textContent=n; }</script>
   <script src="${location.origin}/vendor/qrcode.js"></script>
-  <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:110,height:110,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;} setTimeout(()=>window.print(),500);</script>
+  <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:116,height:116,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;}</script>
   </body></html>`;
   win.document.open(); win.document.write(html); win.document.close();
 }
@@ -225,15 +220,13 @@ export async function renderWallet(root) {
         <p class="muted small" style="margin-top:6px">Your credit-style PlayForge wallet card works across PlayForge .exe/web and PlayForge Wallet .apk/web.</p>
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px;align-items:start">
           <div>
-            <div style="aspect-ratio:1.586/1;max-width:420px;border-radius:22px;padding:22px;background:linear-gradient(135deg,#3b1d7a,#141b3a 55%,#08131f);border:1px solid #8b5cf6;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative;overflow:hidden">
-              <div style="font-weight:900;letter-spacing:3px;color:#e9ddff">⚡ PLAYFORGE</div>
-              <div style="margin-top:8px;font-size:12px;color:#b8c4df;letter-spacing:2px">GOSO SOFTWERES WALLET</div>
-              <div style="width:74px;height:56px;border-radius:10px;background:#d4b45a;margin-top:34px"></div>
-              <div style="margin-top:28px;font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px;color:#f3eeff">5284 1900 7742 2026</div>
-              <div style="display:flex;gap:24px;margin-top:26px;align-items:end">
-                <div><div style="font-size:11px;color:#b8c4df;letter-spacing:2px">CARDHOLDER</div><div id="wallet-card-name" style="font-size:24px;font-weight:900;margin-top:4px">${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}</div></div>
-                <div><div style="font-size:11px;color:#b8c4df;letter-spacing:2px">BALANCE</div><div style="font-size:16px;font-weight:800;margin-top:6px">🪙 ${fmt(w.coins||0)} • 💎 ${fmt(w.forgePoints||0)}</div></div>
-              </div>
+            <div style="aspect-ratio:1.586/1;max-width:460px;border-radius:22px;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);border:1px solid #5b4b8a;background:#111">
+              <img src="assets/playforge-wallet-card-front.svg" alt="PlayForge Credit Card" style="width:100%;height:100%;object-fit:cover;display:block" />
+              <div id="wallet-card-name" style="position:absolute;left:10.8%;bottom:12.5%;font-size:clamp(16px,2.2vw,28px);font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)">${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}</div>
+              <div style="position:absolute;left:55%;bottom:14%;font-size:12px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)">🪙 ${fmt(w.coins||0)} • 💎 ${fmt(w.forgePoints||0)}</div>
+            </div>
+            <div style="margin-top:10px;max-width:460px;border-radius:22px;overflow:hidden;border:1px solid #334155;box-shadow:0 12px 30px rgba(0,0,0,.25)">
+              <img src="assets/playforge-wallet-card-back.svg" alt="PlayForge Credit Card Back" style="width:100%;display:block" />
             </div>
           </div>
           <div>
