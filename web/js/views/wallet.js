@@ -5,14 +5,14 @@ import { toast, notifyError, setButtonLoading, showModal } from '../ui.js';
 import { cardPayload, cardLink, giftPayload, giftLink, openQrModal, openScannerModal, parseQrPayload, qrSvg } from '../qr.js';
 
 const CARD_SW_KEY='pf_card_sw_v1';
-function loadCardSw(){ try { return JSON.parse(localStorage.getItem(CARD_SW_KEY)||'null') || {version:'1.0.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } catch { return {version:'1.0.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } }
+function loadCardSw(){ try { return JSON.parse(localStorage.getItem(CARD_SW_KEY)||'null') || {version:'1.1.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } catch { return {version:'1.1.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } }
 function saveCardSw(v){ localStorage.setItem(CARD_SW_KEY, JSON.stringify(v)); }
-function nextVersion(v){ const m=String(v||'1.0.0').match(/(\d+)\.(\d+)\.(\d+)/); if(!m) return '1.0.1'; return m[1]+'.'+m[2]+'.'+(Number(m[3])+1); }
+function nextVersion(v){ const m=String(v||'1.0.0').match(/(\d+)\.(\d+)\.(\d+)/); if(!m) return '1.1.1'; return m[1]+'.'+m[2]+'.'+(Number(m[3])+1); }
 function makeCardQr(name){ return 'https://goso-softweres-real.github.io/PlayForge/wallet.html?card='+encodeURIComponent(name||'NeonFox')+'&v='+Date.now(); }
 function showUpdateScreen(name, onDone){
   let secs=45; let timer=null;
   const modal = showModal({
-    title:'PlayForge Credit Card Software Update',
+    title:'New PlayForge Credit Card Software Update',
     subtitle:'Scanning card (front/back) and updating software...',
     content:'<div style="display:grid;gap:12px"><div class="card" style="padding:14px"><strong id="upd-status">Preparing update...</strong><div class="muted small" id="upd-sub" style="margin-top:6px">Do not close. Updating card QR and software.</div></div><div style="height:14px;background:#1a2035;border-radius:999px;overflow:hidden;border:1px solid var(--line)"><div id="upd-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#8b5cf6,#22d3ee)"></div></div><div class="row" style="justify-content:space-between"><span class="muted small">Time left</span><strong id="upd-time">45s</strong></div><div class="muted small">Updates: QR code, card profile, wallet sync, security check.</div></div>',
     onClose: ()=>{ if(timer) clearInterval(timer); }
@@ -414,11 +414,11 @@ export async function renderWallet(root) {
       </div>
 
       <div class="card" style="margin-top:14px" id="card-software-section">
-        <div class="section-head"><h2>${icon('refresh',16)} Credit Card Software</h2></div>
+        <div class="section-head"><h2>${icon('refresh',16)} Credit Card Software Update</h2></div>
         <p class="muted small" style="margin-top:6px">Scan your credit card (front/back) or check for updates. Updates install in 45 seconds and refresh your card QR/software.</p>
         <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
           <button class="btn primary" id="card-scan-update">${icon('qr',16)} Scan Card & Update</button>
-          <button class="btn ghost" id="card-check-update">${icon('refresh',16)} Check for Update</button>
+          <button class="btn ghost" id="card-check-update">${icon('refresh',16)} New Software Update</button>
         </div>
         <div id="card-sw-status" class="muted small" style="margin-top:10px"></div>
       </div>

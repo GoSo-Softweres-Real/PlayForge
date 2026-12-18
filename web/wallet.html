@@ -129,7 +129,25 @@
         <div id="cards-list" class="list"></div>
       </div>
 
-      <div class="card">
+            <div class="card" id="tracker-card">
+        <strong>Credit Card Tracker</strong>
+        <p class="muted small" style="margin:8px 0 12px">Track your credit card on a map. If lost, get an alert notification and sound.</p>
+        <div id="tracker-alert" style="display:none;margin-top:10px;padding:14px;border-radius:14px;border:1px solid #ef4444;background:rgba(239,68,68,.12);color:#fecaca">
+          <strong>⚠️ Tracker Alert: ur credit card is lost</strong>
+          <div class="small" style="margin-top:6px;color:#fecaca">Your credit card was marked as lost.</div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="tracker-locate" class="primary">Locate Card</button>
+          <button id="tracker-lost" class="bad">Mark Lost</button>
+          <button id="tracker-found" class="good">Mark Found</button>
+          <button id="tracker-sound" class="ghost">Test Alert Sound</button>
+        </div>
+        <p id="tracker-status" class="small muted" style="margin-top:10px">Status: Safe • No alert</p>
+        <p id="tracker-coords" class="small muted" style="margin-top:6px">Last location: unknown</p>
+        <iframe id="tracker-map" title="Credit Card Tracker Map" style="width:100%;min-height:260px;border:1px solid #2d3766;border-radius:14px;background:#0b1020;margin-top:10px" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
+      </div>
+
+<div class="card">
         <strong>Signed-in devices</strong>
         <p class="muted small" style="margin:8px 0 12px">Devices currently signed in to your PlayForge account.</p>
         <div id="devices" class="list"></div>

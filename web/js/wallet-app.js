@@ -253,3 +253,6 @@ $('scan-close').onclick = closeScan;
 $('scan-apply').onclick = async () => { const v=$('scan-manual').value.trim(); if(v) try{ await handleScan(v);}catch(e){ setMsg('scan-msg', e.message); } };
 
 loadMe();
+
+initTracker();
+
