@@ -151,11 +151,15 @@ function printGiftCard(code, reward = { coins: 500, points: 250 }) {
   w.document.open(); w.document.write(html); w.document.close();
 }
 
-function printWalletCreditCard(name, w={}) {
+function printWalletCreditCard(name, w={}, design='') {
   const link = (api.base || location.origin) + '/wallet.html';
   const base = new URL('./', location.href).href;
-  const frontImg = new URL('assets/playforge-wallet-card-front.svg', base).href;
-  const backImg = new URL('assets/playforge-wallet-card-back.svg', base).href;
+  const isRoz = /rozario\s*elijah/i.test(String(name||'')) || design === 'rozarioelijah';
+  const key = isRoz ? 'rozarioelijah' : (['blue','red','green','black','default'].includes(design) ? (design === 'default' ? '' : design) : '');
+  const frontName = key ? `assets/playforge-wallet-card-${key}-front.svg` : 'assets/playforge-wallet-card-front.svg';
+  const backName = key ? `assets/playforge-wallet-card-${key}-back.svg` : 'assets/playforge-wallet-card-back.svg';
+  const frontImg = new URL(frontName, base).href;
+  const backImg = new URL(backName, base).href;
   const win = window.open('', '_blank', 'width=1100,height=800');
   if (!win) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
@@ -248,6 +252,45 @@ export async function renderWallet(root) {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="section-head"><h2>${icon('card',16)} Wallet Credit Card Store</h2></div>
+        <p class="muted small" style="margin-top:6px">Choose a color credit card or a limited edition card. Select it, then print/edit.</p>
+        <h3 style="margin:14px 0 8px;font-size:15px">Color Credit Cards</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
+          ${[
+            {id:'default',name:'Neon Purple',color:'#7c3aed'},
+            {id:'blue',name:'Ocean Blue',color:'#2563eb'},
+            {id:'red',name:'Crimson Red',color:'#dc2626'},
+            {id:'green',name:'Emerald Green',color:'#16a34a'},
+            {id:'black',name:'Midnight Black',color:'#111827'}
+          ].map(c=>`<div class="card" style="padding:12px;border:1px solid var(--line)">
+            <div style="height:92px;border-radius:12px;background:linear-gradient(135deg,${c.color},#0b1220);border:1px solid rgba(255,255,255,.08);display:flex;align-items:end;padding:10px;font-weight:800;font-size:12px">PlayForge</div>
+            <strong style="display:block;margin-top:10px">${esc(c.name)}</strong>
+            <div class="muted small">Color credit card</div>
+            <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn subtle tiny" data-card-design="${c.id}" data-card-name="NeonFox">Select & Print</button>
+            </div>
+          </div>`).join('')}
+        </div>
+        <h3 style="margin:18px 0 8px;font-size:15px">Limited Edition Credit Cards</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+          ${[
+            {id:'rozarioelijah',name:'RozarioElijah Limited',holder:'RozarioElijah',color:'#f59e0b',tag:'LIMITED EDITION'},
+            {id:'default',name:'NeonFox Limited',holder:'NeonFox',color:'#d97706',tag:'LIMITED EDITION'}
+          ].map(c=>`<div class="card" style="padding:12px;border:1px solid #f59e0b55;box-shadow:0 0 0 1px rgba(245,158,11,.15)">
+            <div style="height:92px;border-radius:12px;background:linear-gradient(135deg,${c.color},#3b0764 55%,#0b1220);border:1px solid rgba(245,158,11,.35);display:flex;flex-direction:column;justify-content:space-between;padding:10px">
+              <span style="font-size:10px;letter-spacing:1px;color:#fde68a;font-weight:800">${c.tag}</span>
+              <span style="font-weight:900;font-size:12px">PlayForge</span>
+            </div>
+            <strong style="display:block;margin-top:10px">${esc(c.name)}</strong>
+            <div class="muted small">Holder: ${esc(c.holder)}</div>
+            <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn primary tiny" data-card-design="${c.id}" data-card-name="${esc(c.holder)}">Select & Print</button>
+            </div>
+          </div>`).join('')}
         </div>
       </div>
 
