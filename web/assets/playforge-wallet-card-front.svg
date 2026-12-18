@@ -18,7 +18,7 @@
 <text x="70" y="95" font-family="Arial Black,Arial,sans-serif" font-size="38" fill="#f5f3ff" letter-spacing="4">PlayForge</text>
 <text x="70" y="130" font-family="Arial,sans-serif" font-size="16" fill="#cbd5e1" letter-spacing="4">GOSO SOFTWERES CREDIT WALLET</text>
 <text x="942" y="95" text-anchor="end" font-family="Arial Black,Arial,sans-serif" font-size="28" fill="#ddd6fe">VISA</text>
-<text x="942" y="125" text-anchor="end" font-family="Arial,sans-serif" font-size="14" fill="#c4b5fd" letter-spacing="3">WALLET</text>
+<text x="942" y="125" text-anchor="end" font-family="Arial,sans-serif" font-size="14" fill="#c4b5fd" letter-spacing="3">CREDIT</text>
 <rect x="110" y="220" width="118" height="92" rx="16" fill="url(#metal)"/>
 <rect x="128" y="238" width="82" height="56" rx="8" fill="none" stroke="#8a6a1f" stroke-width="2"/>
 <line x1="169" y1="238" x2="169" y2="294" stroke="#8a6a1f" stroke-width="2"/>
@@ -29,7 +29,7 @@
 <text x="110" y="515" font-family="Arial Black,Arial,sans-serif" font-size="44" fill="#ffffff" letter-spacing="2">NEONFOX</text>
 <text x="560" y="465" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">VALID THRU</text>
 <text x="560" y="515" font-family="Arial Black,Arial,sans-serif" font-size="36" fill="#ffffff">12/29</text>
-<circle cx="835" cy="500" r="44" fill="#8b5cf6" opacity="0.8"/>
-<circle cx="885" cy="500" r="44" fill="#22d3ee" opacity="0.72"/>
+<circle cx="820" cy="500" r="42" fill="#8b5cf6" opacity="0.8"/>
+<circle cx="868" cy="500" r="42" fill="#22d3ee" opacity="0.72"/>
 <text x="70" y="585" font-family="Arial,sans-serif" font-size="16" fill="#cbd5e1">PlayForge Wallet • Forge Coins • Forge Points</text>
 </svg>
