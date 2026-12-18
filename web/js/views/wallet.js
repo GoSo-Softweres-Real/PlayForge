@@ -137,8 +137,9 @@ function printGiftCard(code, reward = { coins: 500, points: 250 }) {
 function printWalletCreditCard(name, w={}) {
   const link = (api.base || location.origin) + '/wallet.html';
   const coins = w.coins || 0; const points = w.forgePoints || 0;
-  const frontImg = (location.origin || '') + '/assets/playforge-wallet-card-front.svg';
-  const backImg = (location.origin || '') + '/assets/playforge-wallet-card-back.svg';
+  const base = new URL('./', location.href).href;
+  const frontImg = new URL('assets/playforge-wallet-card-front.svg', base).href;
+  const backImg = new URL('assets/playforge-wallet-card-back.svg', base).href;
   const win = window.open('', '_blank', 'width=1100,height=800');
   if (!win) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
