@@ -4,6 +4,33 @@ import { icon, esc, fmt, timeAgo } from '../util.js';
 import { toast, notifyError, setButtonLoading, showModal } from '../ui.js';
 import { cardPayload, cardLink, giftPayload, giftLink, openQrModal, openScannerModal, parseQrPayload } from '../qr.js';
 
+const CARD_SW_KEY='pf_card_sw_v1';
+function loadCardSw(){ try { return JSON.parse(localStorage.getItem(CARD_SW_KEY)||'null') || {version:'1.0.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } catch { return {version:'1.0.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } }
+function saveCardSw(v){ localStorage.setItem(CARD_SW_KEY, JSON.stringify(v)); }
+function nextVersion(v){ const m=String(v||'1.0.0').match(/(\d+)\.(\d+)\.(\d+)/); if(!m) return '1.0.1'; return m[1]+'.'+m[2]+'.'+(Number(m[3])+1); }
+function makeCardQr(name){ return 'https://goso-softweres-real.github.io/PlayForge/wallet.html?card='+encodeURIComponent(name||'NeonFox')+'&v='+Date.now(); }
+function showUpdateScreen(name, onDone){
+  let secs=45; let timer=null;
+  const modal = showModal({
+    title:'PlayForge Credit Card Software Update',
+    subtitle:'Scanning card (front/back) and updating software...',
+    content:'<div style="display:grid;gap:12px"><div class="card" style="padding:14px"><strong id="upd-status">Preparing update...</strong><div class="muted small" id="upd-sub" style="margin-top:6px">Do not close. Updating card QR and software.</div></div><div style="height:14px;background:#1a2035;border-radius:999px;overflow:hidden;border:1px solid var(--line)"><div id="upd-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#8b5cf6,#22d3ee)"></div></div><div class="row" style="justify-content:space-between"><span class="muted small">Time left</span><strong id="upd-time">45s</strong></div><div class="muted small">Updates: QR code, card profile, wallet sync, security check.</div></div>',
+    onClose: ()=>{ if(timer) clearInterval(timer); }
+  });
+  const q = (id)=> (modal.el && modal.el.querySelector('#'+id)) || document.getElementById(id);
+  const bar=q('upd-bar'), time=q('upd-time'), status=q('upd-status'), sub=q('upd-sub');
+  const steps=[[0,'Preparing update...','Checking credit card software'],[10,'Downloading update...','Updating QR code data'],[20,'Installing...','Applying card security update'],[35,'Finalizing...','Syncing card with server'],[44,'Complete!','Card updated successfully']];
+  timer=setInterval(()=>{
+    secs--; const pct=Math.min(100, Math.round(((45-secs)/45)*100));
+    if(bar) bar.style.width=pct+'%'; if(time) time.textContent=secs+'s';
+    for(const [at,msg,s2] of steps){ if((45-secs)>=at){ if(status) status.textContent=msg; if(sub) sub.textContent=s2; } }
+    if(secs<=0){ clearInterval(timer); timer=null; if(status) status.textContent='Update complete!'; if(time) time.textContent='0s'; if(bar) bar.style.width='100%';
+      const sw=loadCardSw(); sw.version=nextVersion(sw.version); sw.lastUpdate=Date.now(); sw.qr=makeCardQr(name); sw.name=name||'NeonFox'; saveCardSw(sw);
+      setTimeout(()=>{ try{ modal.close('done'); }catch{} onDone && onDone(sw); }, 800);
+    }
+  },1000);
+}
+
 function openCardQr(card) {
   const ownerId = state.user?.id || 'local';
   const payload = cardPayload(card.id, ownerId);
@@ -273,6 +300,16 @@ export async function renderWallet(root) {
         </div>
       </div>
 
+      <div class="card" style="margin-top:14px" id="card-software-section">
+        <div class="section-head"><h2>${icon('refresh',16)} Credit Card Software</h2></div>
+        <p class="muted small" style="margin-top:6px">Scan your credit card (front/back) or check for updates. Updates install in 45 seconds and refresh your card QR/software.</p>
+        <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn primary" id="card-scan-update">${icon('qr',16)} Scan Card & Update</button>
+          <button class="btn ghost" id="card-check-update">${icon('refresh',16)} Check for Update</button>
+        </div>
+        <div id="card-sw-status" class="muted small" style="margin-top:10px"></div>
+      </div>
+
       <div class="card" style="margin-top:14px" id="receipt-section">
         <div class="section-head"><h2>${icon('receipt',16)} Purchase receipt</h2></div>
         <p class="muted small" style="margin-top:6px">Buy a card or scan a credit card to see what you bought and how much you spent. Print a receipt anytime.</p>
@@ -300,6 +337,11 @@ export async function renderWallet(root) {
       </div>`;
     }
     renderReceipt();
+    const cardName = () => (root.querySelector('#card-name-input')?.value?.trim() || (w.cardProfile&&w.cardProfile.name) || state.user?.username || 'NeonFox');
+    const refreshSw = () => { const sw=loadCardSw(); const el=root.querySelector('#card-sw-status'); if(el) el.innerHTML = 'Version: <strong>'+esc(sw.version||'1.0.0')+'</strong> • Last update: '+(sw.lastUpdate?esc(new Date(sw.lastUpdate).toLocaleString()):'never')+' • QR: <span style="word-break:break-all">'+esc(sw.qr||'')+'</span>'; };
+    refreshSw();
+    root.querySelector('#card-check-update')?.addEventListener('click', ()=>{ showUpdateScreen(cardName(), ()=>{ refreshSw(); toast({type:'success',message:'Credit card software updated!'}); renderWallet(root); }); });
+    root.querySelector('#card-scan-update')?.addEventListener('click', ()=>{ openScannerModal({ title:'Scan Credit Card (Front/Back)', onResult:(raw)=>{ const p=parseQrPayload(raw); toast({type:'info',message:'Card scanned. Starting update...'}); showUpdateScreen(cardName(), ()=>{ refreshSw(); toast({type:'success',message:'Card updated from scan (45s complete).'}); renderWallet(root); }); } }); });
 
 
     root.querySelector('#redeem-gift-btn').addEventListener('click', async (e) => {
