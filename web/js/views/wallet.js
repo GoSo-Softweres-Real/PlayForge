@@ -292,9 +292,19 @@ export async function renderWallet(root) {
             <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
               <button class="btn ghost" id="print-wallet-credit-card">Print/Edit Credit Card</button>
               <button class="btn ghost" id="show-wallet-card-qr">Wallet QR</button>
-              <button class="btn ${w.cardProfile?.activated ? 'subtle' : 'primary'}" id="activate-wallet-card">${w.cardProfile?.activated ? 'Card Activated ✓' : 'Activate Card'}</button>
+              <button class="btn primary" id="activate-wallet-card">Activate Card</button>
+              <button class="btn subtle" id="add-wallet-card">Add New Card (${(w.walletCards||[]).length}/10)</button>
             </div>
-            <div class="muted small" style="margin-top:8px">Status: ${w.cardProfile?.activated ? '<span style="color:#86efac">Active</span>' : '<span style="color:#fcd34d">Not activated</span>'} ${w.cardProfile?.cardNumber ? `• ${esc(w.cardProfile.cardNumber)}` : ''}</div>
+            <div class="muted small" style="margin-top:8px">Status: ${w.cardProfile?.activated ? '<span style="color:#86efac">Active</span>' : '<span style="color:#fcd34d">Not activated</span>'} ${w.cardProfile?.cardNumber ? `• ${esc(w.cardProfile.cardNumber)}` : ''} • Cards: ${(w.walletCards||[]).length}/10</div>
+            <div style="margin-top:12px;display:grid;gap:8px">
+              <div class="muted small">Your Credit Cards (${(w.walletCards||[]).length}/10) — This Is Tracked</div>
+              ${(w.walletCards||[]).map(c => `<div class="row" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;align-items:center;flex-wrap:wrap">
+                <strong style="flex:1 1 120px">${esc(c.name||'Card')}</strong>
+                <span class="muted small">${esc(c.cardNumber||'')}</span>
+                <span class="badge ${c.activated?'green':'warm'}">${c.activated?'Activated':'Not active'}</span>
+                <button class="btn subtle tiny" data-activate-card-id="${esc(c.id)}">Activate</button>
+              </div>`).join('') || '<div class="muted small">No cards yet.</div>'}
+            </div>
             <div style="margin-top:16px">
               <div class="muted small" style="margin-bottom:8px">Add to wallet</div>
               <div class="row" style="gap:10px;flex-wrap:wrap">
@@ -521,11 +531,20 @@ export async function renderWallet(root) {
       openQrModal({ title:'PlayForge Wallet QR', subtitle:name + ' wallet card', link, code:name, hint:'Scan to open PlayForge Wallet (works on web/app).' });
     });
     root.querySelector('#activate-wallet-card')?.addEventListener('click', async (e) => {
-      if (e.currentTarget.textContent.includes('Activated')) return toast({ type:'info', message:'Card is already activated.' });
       setButtonLoading(e.currentTarget, true, 'Activating...');
       try { await api.activateWalletCard(); toast({ type:'success', message:'PlayForge Wallet Credit Card activated!' }); renderWallet(root); }
       catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
     });
+    root.querySelector('#add-wallet-card')?.addEventListener('click', async (e) => {
+      setButtonLoading(e.currentTarget, true, 'Adding...');
+      try { await api.activateWalletCard(); toast({ type:'success', message:'New credit card added/activated.' }); renderWallet(root); }
+      catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
+    });
+    root.querySelectorAll('[data-activate-card-id]').forEach((btn) => btn.addEventListener('click', async () => {
+      setButtonLoading(btn, true, 'Activating...');
+      try { await api.activateWalletCard(btn.dataset.activateCardId); toast({ type:'success', message:'Credit card activated.' }); renderWallet(root); }
+      catch (err) { notifyError(err); setButtonLoading(btn,false); }
+    }));
     root.querySelector('#wallet-scan-card')?.addEventListener('click', () => {
       openScannerModal({ title:'Scan PlayForge Credit Card', onResult:(raw)=>{
         const payload = parseQrPayload(raw);

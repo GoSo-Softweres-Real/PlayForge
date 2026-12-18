@@ -834,38 +834,70 @@ class Store {
     return { ok:true, coins:user.coins||0, forgePoints:user.forgePoints||0 };
   }
 
+  _ensureWalletCards(user){
+    if (!Array.isArray(user.walletCards)) {
+      const base = user.cardProfile || { name:user.username||'Player', pin:'1234', password:'playforge', activated:false, activatedAt:null, cardNumber:null };
+      user.walletCards = [{
+        id: 'card_' + Math.random().toString(36).slice(2,10),
+        name: String(base.name || user.username || 'Player').slice(0,24),
+        pin: String(base.pin || '1234').slice(0,6),
+        password: String(base.password || 'playforge').slice(0,32),
+        activated: !!base.activated,
+        activatedAt: base.activatedAt || null,
+        cardNumber: base.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000))),
+        tracked: true
+      }];
+    }
+    user.walletCards = user.walletCards.slice(0,10);
+    user.activeCardId = user.activeCardId || (user.walletCards[0] && user.walletCards[0].id) || null;
+    const active = user.walletCards.find(c=>c.id===user.activeCardId) || user.walletCards[0] || null;
+    if (active) { user.activeCardId = active.id; user.cardProfile = { name:active.name, pin:active.pin, password:active.password, activated:!!active.activated, activatedAt:active.activatedAt||null, cardNumber:active.cardNumber }; }
+    return user.walletCards;
+  }
+
   setCardProfile(userId, profile={}) {
     const user = this.getUser(userId);
     if (!user) return { ok:false, error:'User not found.' };
-    const prev = user.cardProfile || {};
-    const pin = String(profile.pin ?? prev.pin ?? '1234').replace(/\D/g,'').slice(0,6) || '1234';
-    const password = String(profile.password ?? prev.password ?? 'playforge').slice(0,32) || 'playforge';
-    user.cardProfile = {
-      name: String(profile.name || prev.name || user.username || 'Player').slice(0,24),
-      pin,
-      password,
-      activated: !!prev.activated,
-      activatedAt: prev.activatedAt || null,
-      cardNumber: prev.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000)))
-    };
+    const cards = this._ensureWalletCards(user);
+    const card = cards.find(c=>c.id === profile.cardId) || cards.find(c=>c.id===user.activeCardId) || cards[0];
+    if (!card) return { ok:false, error:'No card found.' };
+    card.name = String(profile.name || card.name || user.username || 'Player').slice(0,24);
+    card.pin = String(profile.pin ?? card.pin ?? '1234').replace(/\D/g,'').slice(0,6) || '1234';
+    card.password = String(profile.password ?? card.password ?? 'playforge').slice(0,32) || 'playforge';
+    user.activeCardId = card.id;
+    this._ensureWalletCards(user);
     this.save();
-    return { ok:true, cardProfile: user.cardProfile };
+    return { ok:true, cardProfile: user.cardProfile, walletCards: user.walletCards, activeCardId: user.activeCardId };
   }
 
-  activateCard(userId) {
+  activateCard(userId, cardId=null) {
     const user = this.getUser(userId);
     if (!user) return { ok:false, error:'User not found.' };
-    const prev = user.cardProfile || { name: user.username || 'Player' };
-    user.cardProfile = {
-      name: String(prev.name || user.username || 'Player').slice(0,24),
-      pin: prev.pin || '1234',
-      password: prev.password || 'playforge',
-      activated: true,
-      activatedAt: Date.now(),
-      cardNumber: prev.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000)))
-    };
+    const cards = this._ensureWalletCards(user);
+    let card = cardId ? cards.find(c=>c.id===cardId) : null;
+    if (!card) {
+      if (cards.length >= 10) return { ok:false, error:'Max 10 credit cards reached.' };
+      const n = cards.length + 1;
+      card = {
+        id: 'card_' + Math.random().toString(36).slice(2,10),
+        name: String((user.cardProfile && user.cardProfile.name) || user.username || 'Player').slice(0,24) + (n>1 ? ' ' + n : ''),
+        pin: '1234',
+        password: 'playforge',
+        activated: true,
+        activatedAt: Date.now(),
+        cardNumber: ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000))),
+        tracked: true
+      };
+      cards.push(card);
+    } else {
+      card.activated = true;
+      card.activatedAt = card.activatedAt || Date.now();
+      card.tracked = true;
+    }
+    user.activeCardId = card.id;
+    this._ensureWalletCards(user);
     this.save();
-    return { ok:true, cardProfile: user.cardProfile };
+    return { ok:true, cardProfile: user.cardProfile, walletCards: user.walletCards, activeCardId: user.activeCardId };
   }
 
   recentOpponents(userId, limit = 8) {

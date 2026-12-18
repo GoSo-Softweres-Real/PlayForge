@@ -521,8 +521,8 @@ class Api {
   async redeemQrPayload(payload) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to scan rewards.'); return this.request('/api/wallet/redeem-qr', { method:'POST', body:{ payload } }); }
   async giftCode(code) { return this.request('/api/wallet/gift/' + encodeURIComponent(code)); }
   async topUpWallet(coins=0, points=0) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to top up wallet.'); return this.request('/api/wallet/topup', { method:'POST', body:{ coins, points, note:'Wallet top up' } }); }
-  async setCardProfile(name, pin, password) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to edit card.'); return this.request('/api/wallet/card-profile', { method:'POST', body:{ name, pin, password } }); }
-  async activateWalletCard() { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to activate card.'); return this.request('/api/wallet/activate-card', { method:'POST', body:{} }); }
+  async setCardProfile(name, pin, password, cardId) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to edit card.'); return this.request('/api/wallet/card-profile', { method:'POST', body:{ name, pin, password, cardId } }); }
+  async activateWalletCard(cardId=null) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to activate card.'); return this.request('/api/wallet/activate-card', { method:'POST', body:{ cardId } }); }
   async plus() { if (this.mode==='offline') return { plus:{ active:false }, plans:[], coins:this.local.data?.coins||0, forgePoints:0 }; return this.request('/api/plus'); }
   async buyPlus(planId, currency='coins') { if (this.mode==='offline') throw new ApiError('PlayForge Plus requires a server account.'); return this.request('/api/plus/buy', { method:'POST', body:{ planId, currency } }); }
   async sessions() { return this.request('/api/auth/sessions'); }
