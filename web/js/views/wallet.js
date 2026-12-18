@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { state, setUser } from '../state.js';
 import { icon, esc, fmt, timeAgo } from '../util.js';
 import { toast, notifyError, setButtonLoading, showModal } from '../ui.js';
-import { cardPayload, cardLink, giftPayload, giftLink, openQrModal, openScannerModal, parseQrPayload } from '../qr.js';
+import { cardPayload, cardLink, giftPayload, giftLink, openQrModal, openScannerModal, parseQrPayload, qrSvg } from '../qr.js';
 
 const CARD_SW_KEY='pf_card_sw_v1';
 function loadCardSw(){ try { return JSON.parse(localStorage.getItem(CARD_SW_KEY)||'null') || {version:'1.0.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } catch { return {version:'1.0.0', lastUpdate:null, qr:'https://goso-softweres-real.github.io/PlayForge/wallet.html'}; } }
@@ -29,6 +29,12 @@ function showUpdateScreen(name, onDone){
       setTimeout(()=>{ try{ modal.close('done'); }catch{} onDone && onDone(sw); }, 800);
     }
   },1000);
+}
+
+
+function printQr(payload, size = 160) {
+  try { return qrSvg(payload, { size, margin: 2 }); }
+  catch (e) { return '<div style="font-size:11px;word-break:break-all;padding:8px">' + esc(payload) + '</div>'; }
 }
 
 function openCardQr(card) {
@@ -91,18 +97,13 @@ function printCard(card) {
       <div class="brand">⚡ PLAYFORGE</div>
       <div style="text-align:center;font-size:22px;font-weight:800;margin:20px 0 6px">Scan to open card</div>
       <div class="small">Owner: ${esc(owner)}</div>
-      <div class="qr"><div id="qrcode"></div></div>
+      <div class="qr">${printQr(payload, 150)}</div>
       <div class="label">Card QR</div>
       <div class="small" style="word-break:break-all;font-size:11px;padding:0 4px">${esc(payload)}</div>
       <div class="footer">PlayForge Wallet Card • Back</div>
     </div>
   </div>
-  <script>window.__PAYLOAD=${JSON.stringify(payload)};</script>
-  <script src="${location.origin}/vendor/qrcode.js"></script>
-  <script>
-    try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 160, height: 160, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
-    window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 400); });
-  </script></body></html>`;
+  <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},450);});</script></body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 }
 
@@ -139,19 +140,14 @@ function printGiftCard(code, reward = { coins: 500, points: 250 }) {
     </div>
     <div class="card back">
       <div class="brand">REDEEM DETAILS</div>
-      <div class="qrwrap"><div class="qr"><div id="qrcode"></div></div></div>
+      <div class="qrwrap"><div class="qr">${printQr(payload, 150)}</div></div>
       <div class="label">Scan QR to redeem</div>
       <div class="code">${esc(code)}</div>
       <div class="small" style="margin-top:12px;text-align:center">Redeem: ${esc(link)}</div>
       <div class="small" style="margin-top:8px;text-align:center">Sign in to PlayForge Wallet, scan QR, or enter the code.</div>
     </div>
   </div>
-  <script>window.__PAYLOAD=${JSON.stringify(link)};</script>
-  <script src="${location.origin}/vendor/qrcode.js"></script>
-  <script>
-    try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 150, height: 150, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
-    window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 450); });
-  </script></body></html>`;
+  <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},450);});</script></body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 }
 
@@ -181,7 +177,7 @@ function printWalletCreditCard(name, w={}) {
     <div class="card"><img src="${frontImg}" alt="PlayForge Credit Card Front"></div>
     <div class="card"><img src="${backImg}" alt="PlayForge Credit Card Back"></div>
   </div>
-  </body></html>`;
+  <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},450);});</script></body></html>`;
   win.document.open(); win.document.write(html); win.document.close();
 }
 
