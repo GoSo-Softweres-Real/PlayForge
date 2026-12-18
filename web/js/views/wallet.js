@@ -155,7 +155,7 @@ function printWalletCreditCard(name, w={}, design='') {
   const link = (api.base || location.origin) + '/wallet.html';
   const base = new URL('./', location.href).href;
   const isRoz = /rozario\s*elijah/i.test(String(name||'')) || design === 'rozarioelijah';
-  const key = isRoz ? 'rozarioelijah' : (['blue','red','green','black','default'].includes(design) ? (design === 'default' ? '' : design) : '');
+  const key = isRoz ? 'rozarioelijah' : (['blue','red','green','black','pink','orange','cyan','silver','gold','diamond','founder','default'].includes(design) ? (design === 'default' ? '' : design) : '');
   const frontName = key ? `assets/playforge-wallet-card-${key}-front.svg` : 'assets/playforge-wallet-card-front.svg';
   const backName = key ? `assets/playforge-wallet-card-${key}-back.svg` : 'assets/playforge-wallet-card-back.svg';
   const frontImg = new URL(frontName, base).href;
@@ -252,6 +252,7 @@ export async function renderWallet(root) {
           <button class="btn subtle" id="wallet-make-gift-card">${icon('gift',16)} Gift Card</button>
           <a class="btn ghost" href="#/calls">${icon('users',16)} Calls</a>
           <a class="btn ghost" href="#/plus">${icon('star',16)} Plus</a>
+          <a class="btn ghost" href="#/market">${icon('card',16)} Market</a>
         </div>
       </div>
 
