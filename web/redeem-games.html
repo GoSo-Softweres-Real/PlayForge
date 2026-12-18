@@ -61,5 +61,25 @@
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') redeem(); });
     input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
   </script>
+
+  <!-- redeem-qr-patch: lets ?code= links and scanned QRs redeem, and merges web/codes.json -->
+  <script>
+    (async function () {
+      try {
+        const res = await fetch('codes.json', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          (data.codes || []).forEach(function (c) {
+            if ((c.status || 'active') === 'active' && c.code) VALID.add(String(c.code).toUpperCase());
+          });
+        }
+      } catch (e) { /* keep the built-in list */ }
+      const fromUrl = new URLSearchParams(location.search).get('code');
+      if (fromUrl) {
+        document.getElementById('code').value = fromUrl.trim().toUpperCase();
+        document.getElementById('redeem').click();
+      }
+    })();
+  </script>
 </body>
 </html>
