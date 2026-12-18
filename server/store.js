@@ -838,8 +838,12 @@ class Store {
     const user = this.getUser(userId);
     if (!user) return { ok:false, error:'User not found.' };
     const prev = user.cardProfile || {};
+    const pin = String(profile.pin ?? prev.pin ?? '1234').replace(/\D/g,'').slice(0,6) || '1234';
+    const password = String(profile.password ?? prev.password ?? 'playforge').slice(0,32) || 'playforge';
     user.cardProfile = {
       name: String(profile.name || prev.name || user.username || 'Player').slice(0,24),
+      pin,
+      password,
       activated: !!prev.activated,
       activatedAt: prev.activatedAt || null,
       cardNumber: prev.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000)))
@@ -854,6 +858,8 @@ class Store {
     const prev = user.cardProfile || { name: user.username || 'Player' };
     user.cardProfile = {
       name: String(prev.name || user.username || 'Player').slice(0,24),
+      pin: prev.pin || '1234',
+      password: prev.password || 'playforge',
       activated: true,
       activatedAt: Date.now(),
       cardNumber: prev.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000)))
@@ -862,42 +868,6 @@ class Store {
     return { ok:true, cardProfile: user.cardProfile };
   }
 
-
-  plusPlans() { return PLUS_PLANS; }
-
-  plusFor(userId) {
-    const user = this.getUser(userId);
-    if (!user) return null;
-    const plus = user.plus || { active:false, planId:null, since:null, expiresAt:null, name:null };
-    if (plus.active && plus.expiresAt && Date.now() > plus.expiresAt) {
-      plus.active = false;
-      user.plus = plus;
-      this.save();
-    }
-    return { plus, plans: PLUS_PLANS, coins: user.coins||0, forgePoints: user.forgePoints||0, cardProfile: user.cardProfile || { name:user.username||'Player', activated:false } };
-  }
-
-  buyPlus(userId, planId, currency) {
-    const user = this.getUser(userId);
-    if (!user) return { ok:false, error:'User not found.' };
-    const plan = PLUS_PLANS.find(p=>p.id===planId);
-    if (!plan) return { ok:false, error:'Plan not found.' };
-    const cur = currency === 'points' ? 'points' : 'coins';
-    if (cur === 'points') {
-      if ((user.forgePoints||0) < (plan.pricePoints||0)) return { ok:false, error:'Not enough Forge Points.' };
-      user.forgePoints -= plan.pricePoints;
-      this.addWalletTx(user,'spend',plan.pricePoints,'points','Bought ' + plan.name);
-    } else {
-      if ((user.coins||0) < (plan.priceCoins||0)) return { ok:false, error:'Not enough Forge Coins.' };
-      user.coins -= plan.priceCoins;
-      this.addWalletTx(user,'spend',plan.priceCoins,'coins','Bought ' + plan.name);
-    }
-    const now = Date.now();
-    const base = (user.plus && user.plus.active && user.plus.expiresAt > now) ? user.plus.expiresAt : now;
-    user.plus = { active:true, planId: plan.id, name: plan.name, since: now, expiresAt: base + (plan.durationDays*24*60*60*1000) };
-    this.save();
-    return { ok:true, plus:user.plus, coins:user.coins||0, forgePoints:user.forgePoints||0 };
-  }
   recentOpponents(userId, limit = 8) {
     const seen = new Set();
     const out = [];
