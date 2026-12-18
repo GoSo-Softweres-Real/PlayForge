@@ -185,6 +185,56 @@ function printWalletCreditCard(name, w={}, design='') {
   win.document.open(); win.document.write(html); win.document.close();
 }
 
+
+let _trackerAudioCtx = null;
+let _trackerAlarmTimer = null;
+function playTrackerAlertSound(once=false) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    _trackerAudioCtx = _trackerAudioCtx || new Ctx();
+    const ctx = _trackerAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
+    const now = ctx.currentTime;
+    const seq = [880, 660, 880, 660, 990];
+    seq.forEach((freq, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(freq, now + i*0.18);
+      g.gain.setValueAtTime(0.0001, now + i*0.18);
+      g.gain.exponentialRampToValueAtTime(0.18, now + i*0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i*0.18 + 0.14);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + i*0.18); o.stop(now + i*0.18 + 0.16);
+    });
+  } catch {}
+}
+function startTrackerAlarm() {
+  stopTrackerAlarm();
+  playTrackerAlertSound();
+  _trackerAlarmTimer = setInterval(() => playTrackerAlertSound(), 2200);
+}
+function stopTrackerAlarm() { if (_trackerAlarmTimer) { clearInterval(_trackerAlarmTimer); _trackerAlarmTimer = null; } }
+async function notifyLostCard() {
+  try {
+    if (!('Notification' in window)) return;
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      new Notification('PlayForge Tracker Alert', { body: 'ur credit card is lost', icon: 'assets/icon-192.png', tag: 'playforge-card-lost' });
+    }
+  } catch {}
+}
+function setTrackerMap(lat, lon) {
+  const d = 0.01;
+  const bbox = [lon-d, lat-d, lon+d, lat+d].map(n=>n.toFixed(6)).join('%2C');
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
+  const map = document.getElementById('tracker-map');
+  if (map) map.src = src;
+  const coords = document.getElementById('tracker-coords');
+  if (coords) coords.textContent = 'Last location: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+}
 export async function renderWallet(root) {
   root.innerHTML = `<div class="page-head"><div><h1 class="page-title">PlayForge Wallet</h1><p class="page-sub">Forge Coins, Forge Points, gift codes, and cards.</p></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading wallet...</span></div></div>`;
   try {
@@ -333,6 +383,32 @@ export async function renderWallet(root) {
           <div class="section-head"><h2>Recent wallet activity</h2></div>
           <div style="display:grid;gap:8px;margin-top:10px">
             ${(w.transactions||[]).length ? (w.transactions||[]).map((t) => `<div class="row" style="justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px"><div><strong>${esc(t.note || t.type)}</strong><div class="muted small">${esc(timeAgo(t.at))}</div></div><span class="badge ${t.type==='spend'?'warm':'green'}">${t.type==='spend'?'-':'+'}${fmt(t.amount)} ${esc(t.currency)}</span></div>`).join('') : '<p class="muted small">No wallet activity yet.</p>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px" id="card-tracker-section">
+        <div class="section-head"><h2>${icon('location',16)} Credit Card Tracker</h2></div>
+        <p class="muted small" style="margin-top:6px">Track your PlayForge credit card location, get lost-card alerts, and play an alert sound.</p>
+        <div id="tracker-alert" style="display:none;margin-top:12px;padding:14px;border-radius:14px;border:1px solid #ef4444;background:rgba(239,68,68,.12);color:#fecaca">
+          <strong>⚠️ Tracker Alert: ur credit card is lost</strong>
+          <div class="muted small" style="margin-top:6px;color:#fecaca">Your credit card was marked as lost. Use the map to track its last location.</div>
+        </div>
+        <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px">
+          <div>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button class="btn primary" id="tracker-locate">${icon('location',16)} Locate Card</button>
+              <button class="btn danger" id="tracker-lost">Mark Lost</button>
+              <button class="btn subtle" id="tracker-found">Mark Found</button>
+              <button class="btn ghost" id="tracker-sound">Test Alert Sound</button>
+            </div>
+            <div id="tracker-status" class="muted small" style="margin-top:10px">Status: Safe • No alert</div>
+            <div id="tracker-coords" class="muted small" style="margin-top:6px">Last location: unknown</div>
+            <div class="muted small" style="margin-top:10px">Notification sound: custom alert tone (plays on lost alert).</div>
+          </div>
+          <div>
+            <iframe id="tracker-map" title="Credit Card Tracker Map" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;background:#0b1020" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
+            <div class="muted small" style="margin-top:6px">Map shows last known/card location (OpenStreetMap).</div>
           </div>
         </div>
       </div>
@@ -516,6 +592,51 @@ export async function renderWallet(root) {
       const card = cards.find((c) => c.id === btn.dataset.cardPrint);
       if (card) printCard(card);
     }));
+
+    // Credit card tracker
+    const trackerStateKey = 'pf_card_tracker_v1';
+    const loadTracker = () => { try { return JSON.parse(localStorage.getItem(trackerStateKey)||'null') || { lost:false, lat:null, lon:null, at:null }; } catch { return { lost:false, lat:null, lon:null, at:null }; } };
+    const saveTracker = (t) => localStorage.setItem(trackerStateKey, JSON.stringify(t));
+    const applyTrackerUi = (t) => {
+      const alert = root.querySelector('#tracker-alert');
+      const status = root.querySelector('#tracker-status');
+      if (alert) alert.style.display = t.lost ? 'block' : 'none';
+      if (status) status.innerHTML = t.lost ? 'Status: <strong style="color:#f87171">LOST</strong> • Tracker alert active' : 'Status: <strong style="color:#86efac">Safe</strong> • No alert';
+      if (t.lat != null && t.lon != null) setTrackerMap(t.lat, t.lon);
+      if (t.at) { const c = root.querySelector('#tracker-coords'); if (c && t.lat!=null) c.textContent = 'Last location: ' + Number(t.lat).toFixed(5) + ', ' + Number(t.lon).toFixed(5) + ' • ' + new Date(t.at).toLocaleString(); }
+    };
+    let tracker = loadTracker();
+    applyTrackerUi(tracker);
+    root.querySelector('#tracker-locate')?.addEventListener('click', () => {
+      if (!navigator.geolocation) return toast({ type:'warn', message:'Geolocation not supported on this device.' });
+      setButtonLoading(root.querySelector('#tracker-locate'), true, 'Locating...');
+      navigator.geolocation.getCurrentPosition((pos) => {
+        tracker = { ...tracker, lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() };
+        saveTracker(tracker); applyTrackerUi(tracker);
+        toast({ type:'success', message:'Card location updated on map.' });
+        setButtonLoading(root.querySelector('#tracker-locate'), false);
+      }, (err) => {
+        toast({ type:'error', message:'Could not get location: ' + (err.message||'permission denied') });
+        setButtonLoading(root.querySelector('#tracker-locate'), false);
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    });
+    root.querySelector('#tracker-lost')?.addEventListener('click', async () => {
+      tracker = { ...tracker, lost:true, at: Date.now() };
+      if (tracker.lat == null && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos)=>{ tracker.lat=pos.coords.latitude; tracker.lon=pos.coords.longitude; tracker.at=Date.now(); saveTracker(tracker); applyTrackerUi(tracker); }, ()=>{});
+      }
+      saveTracker(tracker); applyTrackerUi(tracker);
+      startTrackerAlarm();
+      await notifyLostCard();
+      toast({ type:'error', title:'Tracker Alert', message:'ur credit card is lost', icon:'warn', timeout: 6000 });
+    });
+    root.querySelector('#tracker-found')?.addEventListener('click', () => {
+      tracker = { ...tracker, lost:false, at: Date.now() };
+      saveTracker(tracker); applyTrackerUi(tracker);
+      stopTrackerAlarm();
+      toast({ type:'success', message:'Card marked as found. Alert cleared.' });
+    });
+    root.querySelector('#tracker-sound')?.addEventListener('click', () => { playTrackerAlertSound(true); toast({ type:'info', message:'Alert sound played.' }); });
   } catch (err) {
     root.innerHTML = `<div class="empty-state" style="margin-top:8vh"><div class="empty-icon">💳</div><h3>Wallet unavailable</h3><p>${esc(err.message || 'Could not load wallet.')}</p></div>`;
   }
