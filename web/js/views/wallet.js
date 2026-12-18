@@ -422,6 +422,14 @@ export async function renderWallet(root) {
       const name = root.querySelector('#card-name-input').value.trim() || 'NeonFox';
       printWalletCreditCard(name, w);
     });
+    root.querySelectorAll('[data-card-design]').forEach((btn) => btn.addEventListener('click', () => {
+      const design = btn.dataset.cardDesign || 'default';
+      const fixedHolder = btn.dataset.cardName || '';
+      const input = root.querySelector('#card-name-input');
+      const holder = (design === 'rozarioelijah') ? 'RozarioElijah' : ((input?.value || '').trim() || fixedHolder || 'NeonFox');
+      if (input && design === 'rozarioelijah') input.value = 'RozarioElijah';
+      printWalletCreditCard(holder, w, design);
+    }));
     root.querySelector('#print-roz-card')?.addEventListener('click', () => {
       const input = root.querySelector('#card-name-input');
       if (input) input.value = 'RozarioElijah';
