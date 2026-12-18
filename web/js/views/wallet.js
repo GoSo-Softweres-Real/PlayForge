@@ -171,11 +171,11 @@ function printWalletCreditCard(name, w={}) {
     </div>
     <div class="card back">
       <img class="bg" src="${backImg}" alt="Back" />
-      <div class="name" id="backName">${esc(name)}</div>
+
       <div class="qr"><div id="qrcode"></div></div>
     </div>
   </div>
-  <script>window.__LINK=${JSON.stringify(link)}; function applyName(){ var n=document.getElementById('name').value||'NeonFox'; document.getElementById('frontName').textContent=n; document.getElementById('backName').textContent=n; }</script>
+  <script>window.__LINK=${JSON.stringify(link)};</script>
   <script src="${location.origin}/vendor/qrcode.js"></script>
   <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:116,height:116,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;} window.addEventListener('load',function(){ setTimeout(function(){ window.print(); }, 500); });</script>
   </body></html>`;
@@ -222,9 +222,7 @@ export async function renderWallet(root) {
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px;align-items:start">
           <div>
             <div style="aspect-ratio:1.586/1;max-width:460px;border-radius:22px;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);border:1px solid #5b4b8a;background:#111">
-              <img src="assets/playforge-wallet-card-front.svg" alt="PlayForge Credit Card" style="width:100%;height:100%;object-fit:cover;display:block" />
-              <div id="wallet-card-name" style="position:absolute;left:10.8%;bottom:12.5%;font-size:clamp(16px,2.2vw,28px);font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)">${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}</div>
-              <div style="position:absolute;left:55%;bottom:14%;font-size:12px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)">🪙 ${fmt(w.coins||0)} • 💎 ${fmt(w.forgePoints||0)}</div>
+              <img src="assets/playforge-wallet-card-front.svg" alt="PlayForge Credit Card Front" style="width:100%;height:100%;object-fit:cover;display:block" />
             </div>
             <div style="margin-top:10px;max-width:460px;border-radius:22px;overflow:hidden;border:1px solid #334155;box-shadow:0 12px 30px rgba(0,0,0,.25)">
               <img src="assets/playforge-wallet-card-back.svg" alt="PlayForge Credit Card Back" style="width:100%;display:block" />
