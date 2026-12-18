@@ -13,7 +13,7 @@ function getBase() {
   if (saved) return saved;
   if (location.protocol.startsWith('http') && !/appassets\.androidplatform\.net$/i.test(location.hostname) && !/github\.io$/i.test(location.hostname)) return location.origin;
   const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(location.hostname || '');
-  if (isLocal || location.protocol === 'http:') return normalizeServer(window.PLAYFORGE_DEFAULT_SERVER || 'http://127.0.0.1:3000');
+  if (isLocal || location.protocol === 'http:') return normalizeServer(window.PLAYFORGE_DEFAULT_SERVER || 'http://playforge.local:3000');
   return normalizeServer(window.PLAYFORGE_DEFAULT_SERVER || '');
 }
 let base = getBase();
