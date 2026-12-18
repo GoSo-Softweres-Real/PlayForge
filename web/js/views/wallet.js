@@ -59,28 +59,26 @@ function printCard(card) {
   const owner = state.user?.username || 'Player';
   const ownerId = state.user?.id || 'local';
   const payload = cardPayload(card.id, ownerId);
-  const link = cardLink(card.id, ownerId);
   const w = window.open('', '_blank', 'width=900,height=700');
   if (!w) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Card</title>
   <style>
-    body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
-    .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
-    .card{width:340px;height:520px;border-radius:28px;padding:24px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-    .front{background:linear-gradient(180deg,#2a1b5e 0%,#121a33 100%);border:2px solid #8b5cf6}
-    .back{background:linear-gradient(180deg,#0f172a 0%,#111827 100%);border:2px solid #334155}
-    .brand{font-weight:900;letter-spacing:2px;color:#c4b5fd;font-size:13px}
-    .art{font-size:72px;text-align:center;margin:28px 0 10px}
-    .name{font-size:28px;font-weight:900;text-align:center;margin:10px 0}
-    .meta,.perk,.owner,.small{color:#cbd5ff;text-align:center}
-    .perk{margin:14px 0;font-size:14px;line-height:1.5}
-    .qr{display:flex;justify-content:center;margin:18px 0;background:white;padding:10px;border-radius:16px;width:180px;height:180px;margin-left:auto;margin-right:auto}
-    .label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#94a3b8;text-align:center;margin-bottom:8px}
-    .footer{position:absolute;bottom:22px;left:24px;right:24px;text-align:center;color:#94a3b8;font-size:12px}
-    @media print{body{background:white;padding:0}.card{box-shadow:none;break-inside:avoid}}
+    html,body{margin:0;padding:0;font-family:Arial,sans-serif;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sheet{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:20px}
+    .card{width:340px;min-height:520px;border-radius:24px;padding:24px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.2);overflow:hidden}
+    .front{background:linear-gradient(180deg,#2a1b5e 0%,#121a33 100%);border:2px solid #8b5cf6;color:#eef2ff}
+    .back{background:linear-gradient(180deg,#0f172a 0%,#111827 100%);border:2px solid #334155;color:#eef2ff}
+    .brand{font-weight:900;letter-spacing:2px;color:#c4b5fd;font-size:13px;margin-bottom:12px}
+    .art{font-size:64px;text-align:center;margin:24px 0 12px}
+    .name{font-size:28px;font-weight:900;text-align:center;margin:10px 0;line-height:1.2;word-break:break-word}
+    .meta,.perk,.small{color:#cbd5ff;text-align:center;line-height:1.5}
+    .perk{margin:14px 0;font-size:14px}
+    .qr{display:flex;justify-content:center;align-items:center;margin:18px auto;background:#fff;padding:10px;border-radius:16px;width:180px;height:180px}
+    .label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#94a3b8;text-align:center;margin:8px 0}
+    .footer{margin-top:18px;text-align:center;color:#94a3b8;font-size:12px}
+    @media print{body{background:#fff}.sheet{padding:0}.card{box-shadow:none;break-inside:avoid;page-break-inside:avoid}}
   </style></head><body>
-  <h2 style="text-align:center;margin:0 0 18px">PlayForge Wallet Card</h2>
-  <div class="wrap">
+  <div class="sheet">
     <div class="card front">
       <div class="brand">⚡ PLAYFORGE</div>
       <div class="art">${esc(card.art || '🃏')}</div>
@@ -91,11 +89,11 @@ function printCard(card) {
     </div>
     <div class="card back">
       <div class="brand">⚡ PLAYFORGE</div>
-      <div style="text-align:center;font-size:22px;font-weight:800;margin:24px 0 6px">Scan to open card</div>
+      <div style="text-align:center;font-size:22px;font-weight:800;margin:20px 0 6px">Scan to open card</div>
       <div class="small">Owner: ${esc(owner)}</div>
       <div class="qr"><div id="qrcode"></div></div>
       <div class="label">Card QR</div>
-      <div class="small" style="word-break:break-all;font-size:11px;padding:0 8px">${esc(payload)}</div>
+      <div class="small" style="word-break:break-all;font-size:11px;padding:0 4px">${esc(payload)}</div>
       <div class="footer">PlayForge Wallet Card • Back</div>
     </div>
   </div>
@@ -103,7 +101,7 @@ function printCard(card) {
   <script src="${location.origin}/vendor/qrcode.js"></script>
   <script>
     try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 160, height: 160, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
-    setTimeout(()=>window.print(), 500);
+    window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 400); });
   </script></body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 }
@@ -111,52 +109,48 @@ function printCard(card) {
 function printGiftCard(code, reward = { coins: 500, points: 250 }) {
   const payload = giftPayload(code);
   const link = giftLink(code);
-  const w = window.open('', '_blank', 'width=980,height=760');
+  const w = window.open('', '_blank', 'width=980,height=900');
   if (!w) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Gift Card</title>
   <style>
-    body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
-    .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
-    .card{width:420px;min-height:260px;border-radius:28px;padding:28px;box-sizing:border-box;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-    .front{background:radial-gradient(circle at top right,#8b5cf6 0%,#24124f 35%,#10172a 100%);border:2px solid #a78bfa}
-    .back{background:linear-gradient(180deg,#0f172a 0%,#121826 100%);border:2px solid #475569}
-    .brand{font-weight:900;letter-spacing:2px;color:#ddd6fe;font-size:13px}
-    .title{font-size:40px;font-weight:900;margin:28px 0 8px;line-height:1}
-    .sub{color:#dbe4ff;line-height:1.6}
-    .code{margin-top:20px;padding:16px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);font-family:ui-monospace,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:1px;text-align:center}
-    .reward{margin-top:16px;color:#c4b5fd;font-weight:700}
-    .qr{display:flex;justify-content:center;margin:16px 0;background:white;padding:10px;border-radius:16px;width:170px;height:170px}
-    .row{display:flex;gap:20px;align-items:center}
-    .small{font-size:12px;color:#b8c4df;word-break:break-all;line-height:1.5}
-    @media print{body{background:white;padding:0}.card{box-shadow:none;break-inside:avoid}}
+    html,body{margin:0;padding:0;font-family:Arial,sans-serif;background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .sheet{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:24px;align-items:flex-start}
+    .card{width:420px;min-height:320px;border-radius:28px;padding:28px;box-sizing:border-box;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.2);page-break-inside:avoid;break-inside:avoid}
+    .front{background:linear-gradient(180deg,#4c1d95 0%,#1e1b4b 45%,#10172a 100%);border:2px solid #a78bfa;color:#eef2ff}
+    .back{background:linear-gradient(180deg,#0f172a 0%,#121826 100%);border:2px solid #475569;color:#eef2ff}
+    .brand{font-weight:900;letter-spacing:2px;color:#ddd6fe;font-size:13px;margin-bottom:10px}
+    .title{font-size:42px;font-weight:900;margin:24px 0 12px;line-height:1.05}
+    .sub{color:#dbe4ff;line-height:1.7;font-size:15px}
+    .reward{margin-top:18px;color:#c4b5fd;font-weight:700;line-height:1.8}
+    .code{margin-top:14px;padding:14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:800;letter-spacing:1px;text-align:center;word-break:break-word;line-height:1.5}
+    .qrwrap{display:flex;justify-content:center;margin:14px 0}
+    .qr{background:#fff;padding:10px;border-radius:16px;width:170px;height:170px;display:flex;align-items:center;justify-content:center}
+    .small{font-size:12px;color:#b8c4df;word-break:break-word;line-height:1.6}
+    .label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;text-align:center;margin-bottom:6px}
+    @media print{.sheet{padding:0}.card{box-shadow:none}}
   </style></head><body>
-  <h2 style="text-align:center;margin:0 0 18px">PlayForge Gift Game Card</h2>
-  <div class="wrap">
+  <div class="sheet">
     <div class="card front">
       <div class="brand">⚡ PLAYFORGE GIFT CARD</div>
       <div class="title">Game<br>Gift Card</div>
       <div class="sub">Redeem for Forge Coins and Forge Points.<br>Works on GoSo Softweres PlayForge platforms.</div>
-      <div class="reward">🎁 ${esc(String(reward.coins||0))} Forge Coins • 💎 ${esc(String(reward.points||0))} Forge Points</div>
-      <div style="position:absolute;right:24px;bottom:20px;color:#c4b5fd;font-weight:700">playforge</div>
+      <div class="reward">🪙 ${esc(String(reward.coins||0))} Forge Coins<br>💎 ${esc(String(reward.points||0))} Forge Points</div>
+      <div style="margin-top:24px;color:#c4b5fd;font-weight:700">playforge</div>
     </div>
     <div class="card back">
       <div class="brand">REDEEM DETAILS</div>
-      <div class="row" style="margin-top:18px">
-        <div class="qr"><div id="qrcode"></div></div>
-        <div style="flex:1">
-          <div class="small" style="margin-bottom:8px">Scan QR or enter code:</div>
-          <div class="code" style="margin-top:0;font-size:20px">${esc(code)}</div>
-          <div class="small" style="margin-top:12px">Redeem: ${esc(link)}</div>
-        </div>
-      </div>
-      <div class="small" style="margin-top:16px">Sign in to PlayForge Wallet, scan the QR code, or enter the code to receive rewards.</div>
+      <div class="qrwrap"><div class="qr"><div id="qrcode"></div></div></div>
+      <div class="label">Scan QR to redeem</div>
+      <div class="code">${esc(code)}</div>
+      <div class="small" style="margin-top:12px;text-align:center">Redeem: ${esc(link)}</div>
+      <div class="small" style="margin-top:8px;text-align:center">Sign in to PlayForge Wallet, scan QR, or enter the code.</div>
     </div>
   </div>
   <script>window.__PAYLOAD=${JSON.stringify(link)};</script>
   <script src="${location.origin}/vendor/qrcode.js"></script>
   <script>
     try { new QRCode(document.getElementById('qrcode'), { text: window.__PAYLOAD, width: 150, height: 150, margin: 1 }); } catch(e) { document.getElementById('qrcode').textContent = window.__PAYLOAD; }
-    setTimeout(()=>window.print(), 500);
+    window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 450); });
   </script></body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 }
@@ -284,11 +278,13 @@ export async function renderWallet(root) {
         <div class="card">
           <div class="section-head"><h2>Your cards</h2></div>
           <div style="display:grid;gap:8px;margin-top:10px">
-            ${cards.length ? cards.map((c) => `<div class="row" style="gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px">
-              <div style="font-size:24px">${esc(c.art || '🃏')}</div>
-              <div class="grow"><strong>${esc(c.name)}</strong><div class="muted small">${esc(c.rarity)} • ${esc(timeAgo(c.obtainedAt))}</div></div>
-              <button class="btn subtle tiny" data-card-qr="${esc(c.id)}">QR</button>
-              <button class="btn ghost tiny" data-card-print="${esc(c.id)}">Print</button>
+            ${cards.length ? cards.map((c) => `<div style="display:flex;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;align-items:flex-start;flex-wrap:wrap">
+              <div style="font-size:24px;line-height:1;flex:0 0 auto">${esc(c.art || '🃏')}</div>
+              <div style="flex:1 1 140px;min-width:0"><strong style="display:block;line-height:1.3;word-break:break-word">${esc(c.name)}</strong><div class="muted small" style="margin-top:4px;line-height:1.4">${esc(c.rarity)} • ${esc(timeAgo(c.obtainedAt))}</div></div>
+              <div style="display:flex;gap:8px;flex:0 0 auto;flex-wrap:wrap;margin-left:auto">
+                <button class="btn subtle tiny" data-card-qr="${esc(c.id)}">QR</button>
+                <button class="btn ghost tiny" data-card-print="${esc(c.id)}">Print</button>
+              </div>
             </div>`).join('') : '<p class="muted small">No cards yet. Buy your first PlayForge Card.</p>'}
           </div>
         </div>
