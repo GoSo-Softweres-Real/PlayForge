@@ -205,23 +205,28 @@ function closeScan() {
 }
 
 function printWalletCard() {
-  const link = (base||location.origin) + '/wallet.html';
-  const name = ($('card-name')?.value || me?.username || 'NeonFox').trim() || 'NeonFox';
-  const coins = $('coins').textContent || '0';
-  const points = $('points').textContent || '0';
   const base = new URL('./', location.href).href;
   const frontImg = new URL('assets/playforge-wallet-card-front.svg', base).href;
   const backImg = new URL('assets/playforge-wallet-card-back.svg', base).href;
   const w = window.open('', '_blank', 'width=1100,height=800');
   if (!w) return alert('Popup blocked');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
-  <style>body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}.wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}.card{width:506px;height:319px;border-radius:24px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45);background:#111}.card img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#1a1440}.front .name{position:absolute;left:55px;bottom:62px;font-size:28px;font-weight:900;color:#fff}.front .bal{position:absolute;left:280px;bottom:70px;font-size:14px;font-weight:800;color:#fff}.back .name{position:absolute;left:55px;top:198px;font-size:28px;font-weight:900;color:#fff}.back .qr{position:absolute;right:52px;top:96px;background:#fff;padding:8px;border-radius:12px;width:132px;height:132px;display:flex;align-items:center;justify-content:center}.tools{max-width:1040px;margin:0 auto 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}input{padding:10px 12px;border-radius:10px;border:1px solid #39405f;background:#0b1020;color:#fff}button{padding:10px 14px;border-radius:10px;border:0;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer}@media print{.tools{display:none}body{background:white;padding:0}.card{box-shadow:none}}</style></head>
-  <body><div class="tools"><strong>PlayForge Credit Wallet Card</strong><button onclick="window.print()">Print</button></div>
-  <div class="wrap">
-    <div class="card front"><img class="bg" src="${frontImg}" alt="Front"/></div>
-    <div class="card back"><img class="bg" src="${backImg}" alt="Back"/><div class="qr"><div id="qrcode"></div></div></div>
-  </div><script>window.__LINK=${JSON.stringify(link)};</script><script src="${location.origin}/vendor/qrcode.js"></script><script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:116,height:116,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;} window.addEventListener('load',function(){ setTimeout(function(){ window.print(); }, 500); });</script></body></html>`);
-  w.document.close();
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
+  <base href="${base}">
+  <style>
+    html,body{margin:0;padding:0;background:#fff;color:#111827;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .tools{max-width:1040px;margin:0 auto 16px;display:flex;gap:10px;padding:12px}
+    button{padding:10px 14px;border-radius:10px;border:0;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer}
+    .sheet{display:flex;flex-direction:column;align-items:center;gap:26px;padding:18px}
+    .card{width:760px;height:479px;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);background:#1a1440}
+    .card img{display:block;width:100%;height:100%;object-fit:contain}
+    @media print{.tools{display:none}.sheet{padding:0;gap:0}.card{width:101.2mm;height:63.8mm;box-shadow:none;border-radius:0;margin:0;page-break-after:always}@page{size:A6 landscape;margin:0}}
+  </style></head><body>
+  <div class="tools"><strong>PlayForge Credit Wallet Card — Print Preview</strong><button onclick="window.print()">Print (front + back)</button></div>
+  <div class="sheet">
+    <div class="card"><img src="${frontImg}" alt="Front"></div>
+    <div class="card"><img src="${backImg}" alt="Back"></div>
+  </div></body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
 }
 
 // wire up

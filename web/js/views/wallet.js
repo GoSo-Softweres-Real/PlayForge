@@ -136,48 +136,30 @@ function printGiftCard(code, reward = { coins: 500, points: 250 }) {
 
 function printWalletCreditCard(name, w={}) {
   const link = (api.base || location.origin) + '/wallet.html';
-  const coins = w.coins || 0; const points = w.forgePoints || 0;
   const base = new URL('./', location.href).href;
   const frontImg = new URL('assets/playforge-wallet-card-front.svg', base).href;
   const backImg = new URL('assets/playforge-wallet-card-back.svg', base).href;
   const win = window.open('', '_blank', 'width=1100,height=800');
   if (!win) { toast({ type:'error', message:'Popup blocked. Allow popups to print.' }); return; }
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
+  <base href="${base}">
   <style>
-    body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
-    .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
-    .card{width:506px;height:319px;border-radius:24px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45);background:#111}
-    .card img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#1a1440}
-    .front .name{position:absolute;left:55px;bottom:62px;font-size:28px;font-weight:900;color:#fff;letter-spacing:1px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-    .front .bal{position:absolute;left:280px;bottom:70px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-    .back .name{position:absolute;left:55px;top:198px;font-size:28px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-    .back .qr{position:absolute;right:52px;top:96px;background:#fff;padding:8px;border-radius:12px;width:132px;height:132px;display:flex;align-items:center;justify-content:center}
-    .tools{max-width:1040px;margin:0 auto 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-    input{padding:10px 12px;border-radius:10px;border:1px solid #39405f;background:#0b1020;color:#fff}
+    html,body{margin:0;padding:0;background:#ffffff;color:#111827;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .tools{max-width:1040px;margin:0 auto 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px}
     button{padding:10px 14px;border-radius:10px;border:0;background:#8b5cf6;color:#fff;font-weight:700;cursor:pointer}
-    @media print{.tools{display:none}body{background:white;padding:0}.card{box-shadow:none}}
+    .sheet{display:flex;flex-direction:column;align-items:center;gap:26px;padding:18px}
+    .card{width:760px;height:479px;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);background:#1a1440}
+    .card img{display:block;width:100%;height:100%;object-fit:contain}
+    @media print{.tools{display:none}.sheet{padding:0;gap:0}.card{width:101.2mm;height:63.8mm;box-shadow:none;border-radius:0;margin:0;page-break-after:always}@page{size:A6 landscape;margin:0}}
   </style></head><body>
   <div class="tools">
-    <strong>PlayForge Credit Wallet Card</strong>
-    <input id="name" value="${esc(name)}" />
-    <button onclick="applyName()">Update name</button>
-    <button onclick="window.print()">Print</button>
+    <strong>PlayForge Credit Wallet Card — Print Preview</strong>
+    <button onclick="window.print()">Print (front + back)</button>
   </div>
-  <div class="wrap">
-    <div class="card front">
-      <img class="bg" src="${frontImg}" alt="Front" />
-      <div class="bal">🪙 ${esc(String(coins))} • 💎 ${esc(String(points))}</div>
-      <div class="name" id="frontName">${esc(name)}</div>
-    </div>
-    <div class="card back">
-      <img class="bg" src="${backImg}" alt="Back" />
-
-      <div class="qr"><div id="qrcode"></div></div>
-    </div>
+  <div class="sheet">
+    <div class="card"><img src="${frontImg}" alt="PlayForge Credit Card Front"></div>
+    <div class="card"><img src="${backImg}" alt="PlayForge Credit Card Back"></div>
   </div>
-  <script>window.__LINK=${JSON.stringify(link)};</script>
-  <script src="${location.origin}/vendor/qrcode.js"></script>
-  <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:116,height:116,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;} window.addEventListener('load',function(){ setTimeout(function(){ window.print(); }, 500); });</script>
   </body></html>`;
   win.document.open(); win.document.write(html); win.document.close();
 }
