@@ -19,17 +19,16 @@
 <text x="70" y="130" font-family="Arial,sans-serif" font-size="16" fill="#cbd5e1" letter-spacing="4">GOSO SOFTWERES CREDIT WALLET</text>
 <text x="942" y="95" text-anchor="end" font-family="Arial Black,Arial,sans-serif" font-size="28" fill="#ddd6fe">VISA</text>
 <text x="942" y="125" text-anchor="end" font-family="Arial,sans-serif" font-size="14" fill="#c4b5fd" letter-spacing="3">CREDIT</text>
-<rect x="110" y="220" width="118" height="92" rx="16" fill="url(#metal)"/>
-<rect x="128" y="238" width="82" height="56" rx="8" fill="none" stroke="#8a6a1f" stroke-width="2"/>
-<line x1="169" y1="238" x2="169" y2="294" stroke="#8a6a1f" stroke-width="2"/>
+<rect x="110" y="210" width="118" height="92" rx="16" fill="url(#metal)"/>
+<rect x="128" y="228" width="82" height="56" rx="8" fill="none" stroke="#8a6a1f" stroke-width="2"/>
+<line x1="169" y1="228" x2="169" y2="294" stroke="#8a6a1f" stroke-width="2"/>
 <line x1="128" y1="266" x2="210" y2="266" stroke="#8a6a1f" stroke-width="2"/>
-<path d="M270 255c20 0 20 30 40 30s20-30 40-30" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
-<text x="110" y="405" font-family="ui-monospace,Consolas,monospace" font-size="52" fill="#f8fafc" letter-spacing="8">5284  1900  7742  2026</text>
-<text x="110" y="465" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">CARD HOLDER</text>
-<text x="110" y="515" font-family="Arial Black,Arial,sans-serif" font-size="44" fill="#ffffff" letter-spacing="2">NEONFOX</text>
-<text x="560" y="465" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">VALID THRU</text>
-<text x="560" y="515" font-family="Arial Black,Arial,sans-serif" font-size="36" fill="#ffffff">12/29</text>
-<circle cx="820" cy="500" r="42" fill="#8b5cf6" opacity="0.8"/>
-<circle cx="868" cy="500" r="42" fill="#22d3ee" opacity="0.72"/>
+<text x="110" y="400" font-family="ui-monospace,Consolas,monospace" font-size="48" fill="#f8fafc" letter-spacing="6">5284  1900  7742  2026</text>
+<text x="110" y="470" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">CARD HOLDER</text>
+<text x="110" y="520" font-family="Arial Black,Arial,sans-serif" font-size="42" fill="#ffffff" letter-spacing="2">NEONFOX</text>
+<text x="560" y="470" font-family="Arial,sans-serif" font-size="14" fill="#cbd5e1" letter-spacing="3">VALID THRU</text>
+<text x="560" y="520" font-family="Arial Black,Arial,sans-serif" font-size="34" fill="#ffffff">12/29</text>
+<circle cx="820" cy="500" r="40" fill="#8b5cf6" opacity="0.8"/>
+<circle cx="866" cy="500" r="40" fill="#22d3ee" opacity="0.72"/>
 <text x="70" y="585" font-family="Arial,sans-serif" font-size="16" fill="#cbd5e1">PlayForge Wallet • Forge Coins • Forge Points</text>
 </svg>
