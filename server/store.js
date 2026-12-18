@@ -832,7 +832,27 @@ class Store {
   setCardProfile(userId, profile={}) {
     const user = this.getUser(userId);
     if (!user) return { ok:false, error:'User not found.' };
-    user.cardProfile = { name: String(profile.name || user.username || 'Player').slice(0,24) };
+    const prev = user.cardProfile || {};
+    user.cardProfile = {
+      name: String(profile.name || prev.name || user.username || 'Player').slice(0,24),
+      activated: !!prev.activated,
+      activatedAt: prev.activatedAt || null,
+      cardNumber: prev.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000)))
+    };
+    this.save();
+    return { ok:true, cardProfile: user.cardProfile };
+  }
+
+  activateCard(userId) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const prev = user.cardProfile || { name: user.username || 'Player' };
+    user.cardProfile = {
+      name: String(prev.name || user.username || 'Player').slice(0,24),
+      activated: true,
+      activatedAt: Date.now(),
+      cardNumber: prev.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000)))
+    };
     this.save();
     return { ok:true, cardProfile: user.cardProfile };
   }

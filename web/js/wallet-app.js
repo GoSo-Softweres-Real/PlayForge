@@ -85,6 +85,8 @@ async function loadWallet() {
   $('points').textContent = w.forgePoints || 0;
   $('cards-count').textContent = (w.cards || []).length;
   if ($('card-name')) $('card-name').value = (w.cardProfile && w.cardProfile.name) || me?.username || 'NeonFox';
+  if ($('card-status')) $('card-status').innerHTML = 'Status: ' + ((w.cardProfile && w.cardProfile.activated) ? '<span style="color:#86efac">Active</span>' : '<span style="color:#fcd34d">Not activated</span>') + ((w.cardProfile && w.cardProfile.cardNumber) ? ' • ' + esc(w.cardProfile.cardNumber) : '');
+  if ($('activate-card')) $('activate-card').textContent = (w.cardProfile && w.cardProfile.activated) ? 'Card Activated ✓' : 'Activate Card';
   const list = $('cards-list');
   const cards = w.cards || [];
   list.innerHTML = cards.length ? cards.map(c => `
@@ -233,6 +235,7 @@ $('show-gift-qr').onclick = () => { const code = $('redeem-code').value.trim() |
 $('print-wallet-card').onclick = printWalletCard;
 $('save-card-name').onclick = async () => { try { const name = ($('card-name').value||'NeonFox').trim() || 'NeonFox'; await req('/api/wallet/card-profile', { method:'POST', body:{ name } }); setMsg('redeem-msg','Card name saved.', true); $('wallet-user').textContent = name; await loadWallet(); } catch(e){ setMsg('redeem-msg', e.message); } };
 $('add-funds').onclick = async () => { try { const coins = Number($('add-coins').value||0); const points = Number($('add-points').value||0); await req('/api/wallet/topup', { method:'POST', body:{ coins, points, note:'Wallet top up' } }); setMsg('redeem-msg','Wallet updated.', true); $('add-coins').value=''; $('add-points').value=''; await loadWallet(); } catch(e){ setMsg('redeem-msg', e.message); } };
+$('activate-card').onclick = async () => { try { await req('/api/wallet/activate-card', { method:'POST', body:{} }); setMsg('redeem-msg','PlayForge Wallet Credit Card activated!', true); await loadWallet(); } catch(e){ setMsg('redeem-msg', e.message); } };
 $('refresh-devices').onclick = loadDevices;
 $('signout-others').onclick = async () => { try { await req('/api/auth/sessions/revoke-others',{method:'POST',body:{}}); await loadDevices(); } catch(e){ alert(e.message); } };
 $('open-scan').onclick = openScan;

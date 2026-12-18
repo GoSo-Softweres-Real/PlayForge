@@ -559,6 +559,12 @@ function createApi({ store, realtime, config }) {
     res.json({ ...result, wallet: store.walletFor(req.user.id) });
   });
 
+  router.post('/wallet/activate-card', authUser, (req, res) => {
+    const result = store.activateCard(req.user.id);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, wallet: store.walletFor(req.user.id) });
+  });
+
   router.post('/wallet/buy-card', authUser, (req, res) => {
     const result = store.buyCard(req.user.id, String(req.body?.cardId || ''), String(req.body?.currency || 'coins'));
     if (!result.ok) return res.status(400).json({ error: result.error });
