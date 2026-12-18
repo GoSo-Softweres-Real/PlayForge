@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "format": "XXXXX-XXXXX-XXXXX-XXXXX",
   "notes": "Add a code by appending an entry with status active. Set status to revoked to disable a code without deleting it. redeem-games reads this file, so no page edit is needed.",
   "codes": [
@@ -19,6 +19,12 @@
       "code": "GRFG4-MMEYG-553QE-KRHRW",
       "for": "Gary Cotton",
       "note": "New code generated 17 Dec 2026",
+      "status": "active"
+    },
+    {
+      "code": "G1FT9-PF7X2-AR4D1-K8M3Q",
+      "for": "Willow Cotton",
+      "note": "Gift from Rhys, sent 18 Dec 2026",
       "status": "active"
     }
   ]
