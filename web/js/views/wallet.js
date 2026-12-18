@@ -379,6 +379,11 @@ export async function renderWallet(root) {
       const name = root.querySelector('#card-name-input').value.trim() || 'NeonFox';
       printWalletCreditCard(name, w);
     });
+    root.querySelector('#print-roz-card')?.addEventListener('click', () => {
+      const input = root.querySelector('#card-name-input');
+      if (input) input.value = 'RozarioElijah';
+      printWalletCreditCard('RozarioElijah', w);
+    });
     root.querySelector('#show-wallet-card-qr')?.addEventListener('click', () => {
       const name = root.querySelector('#card-name-input').value.trim() || 'NeonFox';
       const link = (api.base || location.origin) + '/wallet.html';

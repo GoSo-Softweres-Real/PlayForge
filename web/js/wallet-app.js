@@ -206,8 +206,10 @@ function closeScan() {
 
 function printWalletCard() {
   const base = new URL('./', location.href).href;
-  const frontImg = new URL('assets/playforge-wallet-card-front.svg', base).href;
-  const backImg = new URL('assets/playforge-wallet-card-back.svg', base).href;
+  const name = ($('card-name')?.value?.trim() || 'NeonFox');
+  const isRoz = /rozario\s*elijah/i.test(name);
+  const frontImg = new URL(isRoz ? 'assets/playforge-wallet-card-rozarioelijah-front.svg' : 'assets/playforge-wallet-card-front.svg', base).href;
+  const backImg = new URL(isRoz ? 'assets/playforge-wallet-card-rozarioelijah-back.svg' : 'assets/playforge-wallet-card-back.svg', base).href;
   const w = window.open('', '_blank', 'width=1100,height=800');
   if (!w) return alert('Popup blocked');
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>PlayForge Credit Wallet Card</title>
