@@ -29,6 +29,11 @@
     .qrbox{background:#fff;padding:10px;border-radius:16px;display:inline-block}
     video{width:100%;max-width:420px;border-radius:16px;background:#000}
     a{color:#c4b5fd}
+  
+    img,video,canvas,svg{max-width:100%;height:auto}
+    .row>*{min-width:0;max-width:100%}
+    @media (max-width:700px){.wrap{padding:12px}.grid2{grid-template-columns:1fr}.credit-card{height:220px}.cc-number{font-size:20px}.cc-name{font-size:18px}}
+    @media (max-width:420px){.credit-card{height:190px;padding:16px}.cc-number{font-size:16px;bottom:56px}.cc-name{font-size:16px;bottom:18px;left:16px} .cc-label{left:16px;bottom:44px}}
   </style>
 </head>
 <body>

@@ -215,7 +215,7 @@ export async function renderWallet(root) {
         <div class="section-head"><h2>${icon('gift',16)} Redeem gift code</h2></div>
         <p class="muted small" style="margin-top:6px">Enter a PlayForge gift code or scan a gift QR to get Forge Coins and Forge Points.</p>
         <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
-          <input id="gift-code-input" class="input" placeholder="D0DD1-E3ILX-11DDP-33XXC" style="flex:1;min-width:220px" />
+          <input id="gift-code-input" class="input" placeholder="D0DD1-E3ILX-11DDP-33XXC" style="flex:1;min-width:min(220px,100%)" />
           <button class="btn primary" id="redeem-gift-btn">Redeem</button>
           <button class="btn ghost" id="gift-qr-btn">Show QR</button>
         </div>
@@ -236,7 +236,7 @@ export async function renderWallet(root) {
           <div>
             <label class="muted small">Card name</label>
             <div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">
-              <input id="card-name-input" class="input" value="${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}" style="flex:1;min-width:180px" />
+              <input id="card-name-input" class="input" value="${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}" style="flex:1;min-width:min(180px,100%)" />
               <button class="btn subtle" id="save-card-name">Save</button>
             </div>
             <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">

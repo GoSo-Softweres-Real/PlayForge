@@ -81,7 +81,7 @@ export async function renderCalls(root) {
         <div class="section-head"><h2>${icon('users',16)} Start or join a call</h2></div>
         <p class="muted small" style="margin-top:8px">Create a code, share it, and connect. Works with PlayForge accounts on the same PlayForge server.</p>
         <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
-          <input id="call-code" class="input" placeholder="Call code (e.g. PF1234)" style="flex:1;min-width:160px" />
+          <input id="call-code" class="input" placeholder="Call code (e.g. PF1234)" style="flex:1;min-width:min(160px,100%)" />
           <button class="btn primary" id="call-create">Create Call</button>
           <button class="btn subtle" id="call-join">Join Call</button>
           <button class="btn ghost" id="call-leave">Leave</button>

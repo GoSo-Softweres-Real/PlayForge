@@ -1874,3 +1874,33 @@ select.input { appearance: none; cursor: pointer; }
     transition-duration: 0.001ms !important;
   }
 }
+
+
+/* --- responsive safety (fit any screen) --- */
+html, body, .app-shell, .main, .view { max-width: 100%; }
+.view, .card, .modal-card, .page-head, .grid, .stats-strip, .hero, .room-shell { min-width: 0; }
+img, svg, video, canvas { max-width: 100%; height: auto; }
+.row { flex-wrap: wrap; }
+.row > * { min-width: 0; max-width: 100%; }
+input, select, textarea, button { max-width: 100%; }
+input.input, select.input, textarea.input { width: 100%; }
+pre, code { white-space: pre-wrap; word-break: break-word; }
+table { display: block; overflow-x: auto; max-width: 100%; }
+.card { overflow-wrap: break-word; }
+@media (max-width: 760px) {
+  .page-head { flex-direction: column; align-items: flex-start; }
+  .page-head-actions { width: 100%; }
+  .page-head-actions .btn, .page-head .btn { width: auto; }
+  .hero-copy { padding: 20px 16px; }
+  .hero-actions { flex-wrap: wrap; }
+  .hero-actions .btn { flex: 1 1 140px; }
+  .modal-card { width: min(100%, 640px); }
+  .friends-grid, .room-shell, .detail-grid, .profile-stats-grid { grid-template-columns: 1fr !important; }
+  .grid[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 420px) {
+  .view { padding: 14px 10px calc(88px + env(safe-area-inset-bottom)); }
+  .card { padding: 14px; }
+  .btn { padding: 10px 14px; }
+  .page-title { font-size: 28px; }
+}
