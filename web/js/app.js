@@ -42,6 +42,8 @@ import { renderClubs } from './views/clubs.js';
 import { renderReplay } from './views/replay.js';
 import { renderWallet } from './views/wallet.js';
 import { renderStudio } from './views/studio.js';
+import { renderCalls } from './views/calls.js';
+import { renderPlus } from './views/plus.js';
 import { renderAuth } from './views/auth.js';
 import { sound } from './sound.js';
 
@@ -53,6 +55,8 @@ const NAV = [
   { id: 'achievements', label: 'Achievements', href: '/achievements', icon: 'star' },
   { id: 'tournaments', label: 'Tournaments', href: '/tournaments', icon: 'trophy' },
   { id: 'clubs', label: 'Clubs', href: '/clubs', icon: 'users' },
+  { id: 'calls', label: 'Calls', href: '/calls', icon: 'users' },
+  { id: 'plus', label: 'Plus', href: '/plus', icon: 'star' },
   { id: 'profile', label: 'Profile', href: '/me', icon: 'user' },
   { id: 'settings', label: 'Settings', href: '/settings', icon: 'settings' }
 ];
@@ -296,6 +300,12 @@ async function renderRoute(route) {
         break;
       case 'wallet':
         result = await renderWallet(view, route);
+        break;
+      case 'calls':
+        result = await renderCalls(view, route);
+        break;
+      case 'plus':
+        result = await renderPlus(view, route);
         break;
       case 'studio':
         result = await renderStudio(view, route);

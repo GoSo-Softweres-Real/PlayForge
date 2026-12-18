@@ -565,6 +565,19 @@ function createApi({ store, realtime, config }) {
     res.json({ ...result, wallet: store.walletFor(req.user.id) });
   });
 
+  // ---------- PlayForge Plus ----------
+  router.get('/plus', authUser, (req, res) => {
+    const data = store.plusFor(req.user.id);
+    if (!data) return res.status(404).json({ error: 'User not found.' });
+    res.json(data);
+  });
+
+  router.post('/plus/buy', authUser, (req, res) => {
+    const result = store.buyPlus(req.user.id, String(req.body?.planId || ''), String(req.body?.currency || 'coins'));
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, user: publicUser(store.getUser(req.user.id), { self: true, online: realtime?.isOnline(req.user.id) }) });
+  });
+
   router.post('/wallet/buy-card', authUser, (req, res) => {
     const result = store.buyCard(req.user.id, String(req.body?.cardId || ''), String(req.body?.currency || 'coins'));
     if (!result.ok) return res.status(400).json({ error: result.error });

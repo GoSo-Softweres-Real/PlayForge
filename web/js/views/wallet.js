@@ -200,6 +200,8 @@ export async function renderWallet(root) {
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button class="btn primary" id="wallet-scan-qr">${icon('qr',16)} Scan QR</button>
           <button class="btn subtle" id="wallet-make-gift-card">${icon('gift',16)} Gift Card</button>
+          <a class="btn ghost" href="#/calls">${icon('users',16)} Calls</a>
+          <a class="btn ghost" href="#/plus">${icon('star',16)} Plus</a>
         </div>
       </div>
 

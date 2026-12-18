@@ -674,8 +674,45 @@ function createRealtime({ io, store }) {
       reply(ack, { ok: true, status: room.status });
     });
 
+    // PlayForge Calls (simple WebRTC signaling)
+    socket.on('call:join', async (payload = {}, ack) => {
+      const me = needUser(socket, ack);
+      if (!me) return;
+      const code = String(payload.code || '').trim().toUpperCase().slice(0, 12) || ('PF' + Math.random().toString(36).slice(2,8).toUpperCase());
+      const roomName = 'call:' + code;
+      socket.join(roomName);
+      socket.data.callCode = code;
+      let peers = 0;
+      try { const ids = await io.in(roomName).allSockets(); peers = Math.max(0, ids.size - 1); } catch {}
+      socket.to(roomName).emit('call:peer-joined', { code, user: publicUser(me) });
+      reply(ack, { ok: true, code, peers });
+    });
+    socket.on('call:signal', (payload = {}, ack) => {
+      const me = needUser(socket, ack);
+      if (!me) return;
+      const code = String(payload.code || socket.data.callCode || '').trim().toUpperCase();
+      if (!code) return reply(ack, { ok:false, error:'No call code.' });
+      socket.to('call:' + code).emit('call:signal', { code, from: me.id, fromName: me.username, type: payload.type, data: payload.data });
+      reply(ack, { ok: true });
+    });
+    socket.on('call:leave', (payload = {}, ack) => {
+      const me = needUser(socket, ack);
+      if (!me) return;
+      const code = String(payload.code || socket.data.callCode || '').trim().toUpperCase();
+      if (code) {
+        socket.leave('call:' + code);
+        socket.to('call:' + code).emit('call:peer-left', { code, userId: me.id });
+        if (socket.data.callCode === code) socket.data.callCode = null;
+      }
+      reply(ack, { ok: true });
+    });
+
     socket.on('disconnect', () => {
       const userId = socket.data.userId;
+      const callCode = socket.data.callCode;
+      if (callCode) {
+        try { socket.to('call:' + callCode).emit('call:peer-left', { code: callCode, userId }); } catch {}
+      }
       socketWindows.delete(socket.id);
       if (!userId) return;
       setOnline(userId, socket.id, false);
