@@ -29,11 +29,14 @@ function detectBase() {
     const override = params.get('server');
     if (override) localStorage.setItem(SERVER_KEY, normalizeServer(override));
   } catch {}
+  const saved = normalizeServer(localStorage.getItem(SERVER_KEY) || '');
+  if (saved) return saved;
   if (location.protocol === 'http:' || location.protocol === 'https:') {
     const host = location.hostname;
-    if (host && !/appassets\.androidplatform\.net$/i.test(host)) return location.origin;
+    if (host && !/appassets\.androidplatform\.net$/i.test(host) && !/github\.io$/i.test(host)) return location.origin;
   }
-  return normalizeServer(localStorage.getItem(SERVER_KEY) || '');
+  // Default auto-connect server (local PlayForge server). Change if you host publicly.
+  return normalizeServer(window.PLAYFORGE_DEFAULT_SERVER || 'http://127.0.0.1:3000');
 }
 
 function dateKey(d = new Date()) {
