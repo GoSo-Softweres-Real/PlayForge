@@ -146,7 +146,7 @@ function printWalletCreditCard(name, w={}) {
     body{font-family:Arial,sans-serif;background:#0b1020;color:#eef2ff;padding:24px}
     .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
     .card{width:506px;height:319px;border-radius:24px;position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45);background:#111}
-    .card img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .card img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#1a1440}
     .front .name{position:absolute;left:55px;bottom:62px;font-size:28px;font-weight:900;color:#fff;letter-spacing:1px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
     .front .bal{position:absolute;left:280px;bottom:70px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
     .back .name{position:absolute;left:55px;top:198px;font-size:28px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
@@ -176,7 +176,7 @@ function printWalletCreditCard(name, w={}) {
   </div>
   <script>window.__LINK=${JSON.stringify(link)}; function applyName(){ var n=document.getElementById('name').value||'NeonFox'; document.getElementById('frontName').textContent=n; document.getElementById('backName').textContent=n; }</script>
   <script src="${location.origin}/vendor/qrcode.js"></script>
-  <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:116,height:116,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;}</script>
+  <script>try{new QRCode(document.getElementById('qrcode'),{text:window.__LINK,width:116,height:116,margin:1});}catch(e){document.getElementById('qrcode').textContent=window.__LINK;} window.addEventListener('load',function(){ setTimeout(function(){ window.print(); }, 500); });</script>
   </body></html>`;
   win.document.open(); win.document.write(html); win.document.close();
 }
