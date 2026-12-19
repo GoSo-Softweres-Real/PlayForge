@@ -43,7 +43,10 @@ function loadContacts() {
   const p = path.resolve(OUTAGE_CONTACTS);
   if (!fs.existsSync(p)) return [];
   const data = JSON.parse(fs.readFileSync(p,'utf8'));
-  return Array.isArray(data) ? data : (data.contacts || []);
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data.contacts)) return data.contacts;
+  // support {"Name":"email@example.com"}
+  return Object.entries(data).map(([name,email]) => ({ name, email: String(email) }));
 }
 
 async function sendGmail({ to, subject, text, attachmentPath }) {
