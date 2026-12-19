@@ -565,6 +565,12 @@ function createApi({ store, realtime, config }) {
     res.json({ ...result, wallet: store.walletFor(req.user.id) });
   });
 
+  router.get('/card-tracker/events', authUser, (req, res) => {
+    const result = cardTracker.events(req.user.id, String(req.query.cardId||''));
+    if (!result.ok) return res.status(404).json({ error: result.error });
+    res.json(result);
+  });
+
   // ---------- Credit card tracking ----------
   router.get('/wallet/tracking', authUser, (req, res) => {
     const data = store.getCardTracking(req.user.id);

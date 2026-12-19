@@ -632,12 +632,13 @@ export async function renderWallet(root) {
     const renderTrackedCards = (cards=[]) => {
       const box = root.querySelector('#tracker-cards');
       if(!box) return;
-      const list = (cards && cards.length ? cards : (w.walletCards||[])).slice(0,10);
+      const all = (cards && cards.length ? cards : (w.walletCards||[])).slice(0,10);
+      const list = all.filter(c => c.lost || c.stolen);
       box.innerHTML = list.length ? list.map(c => `<div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;align-items:center">
         <span style="font-size:20px">💳</span>
         <div style="flex:1;min-width:0"><strong style="display:block">${esc(c.name||'Card')}</strong><div class="muted small">${esc(c.cardNumber||'')} ${c.lastLocation ? '• tracked' : '• no location yet'}</div></div>
         <span class="badge ${(c.stolen||c.lost)?'warm':'green'}">${c.stolen?'STOLEN':(c.lost?'LOST':'TRACKED')}</span>
-      </div>`).join('') : '<div class="muted small">No credit cards yet.</div>';
+      </div>`).join('') : '<div class="muted small">No lost or stolen cards. All cards safe.</div>';
     };
     const applyTrackerUi = (t) => {
       const alert = root.querySelector('#tracker-alert');

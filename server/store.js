@@ -902,6 +902,32 @@ class Store {
   }
 
 
+  plusFor(userId) {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    return {
+      plus: user.plus || { active:false },
+      plans: PLUS_PLANS,
+      coins: user.coins || 0,
+      forgePoints: user.forgePoints || 0,
+      cardProfile: user.cardProfile || null
+    };
+  }
+
+  buyPlus(userId, planId, currency='coins') {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const plan = PLUS_PLANS.find(p=>p.id===planId);
+    if (!plan) return { ok:false, error:'Plan not found.' };
+    const price = currency==='points' ? plan.pricePoints : plan.priceCoins;
+    const field = currency==='points' ? 'forgePoints' : 'coins';
+    if ((user[field]||0) < price) return { ok:false, error:'Not enough balance.' };
+    user[field] -= price;
+    user.plus = { active:true, name:plan.name, planId:plan.id, expiresAt: Date.now() + plan.durationDays*86400000, activatedAt: Date.now() };
+    this.save();
+    return { ok:true, plus:user.plus, coins:user.coins, forgePoints:user.forgePoints };
+  }
+
   trackCardPing(userId, payload={}) {
     const user = this.getUser(userId);
     if (!user) return { ok:false, error:'User not found.' };
@@ -909,6 +935,9 @@ class Store {
     const card = cards.find(c=>c.id===payload.cardId) || cards.find(c=>c.id===user.activeCardId) || cards[0];
     if (!card) return { ok:false, error:'No card found.' };
     card.lastLocation = { lat:Number(payload.lat), lon:Number(payload.lon), accuracy:Number(payload.accuracy||0)||null, at:Date.now(), deviceName:String(payload.deviceName||'device').slice(0,40) };
+    card.trackingEvents = card.trackingEvents || [];
+    card.trackingEvents.push({ ...card.lastLocation, type:'ping' });
+    if (card.trackingEvents.length > 100) card.trackingEvents = card.trackingEvents.slice(-100);
     card.tracked = true;
     if (typeof payload.lost === 'boolean') card.lost = payload.lost;
     if (typeof payload.stolen === 'boolean') card.stolen = payload.stolen;
