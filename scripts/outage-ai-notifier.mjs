@@ -12,6 +12,7 @@ const TEAMS_WEBHOOK_URL = process.env.TEAMS_WEBHOOK_URL || '';
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
+const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL || '';
 
 const args = process.argv.slice(2);
 const getArg = (name, def='') => { const i=args.indexOf(name); return i>=0 ? (args[i+1] ?? def) : def; };
@@ -116,6 +117,15 @@ async function sendTelegram() {
   return { ok:true };
 }
 
+async function sendSlack() {
+  if (!SLACK_WEBHOOK_URL) return { ok:false, skipped:true };
+  const res = await fetch(SLACK_WEBHOOK_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text: `*PlayForge Outage Alert — ${status}*\n${message}` }) });
+  const text = await res.text().catch(()=> '');
+  if (!res.ok) throw new Error(`Slack webhook failed (${res.status}): ${text.slice(0,300)}`);
+  console.log('Slack alert sent.');
+  return { ok:true };
+}
+
 async function main() {
   console.log('PlayForge Outage AI (GoSo Softweres)');
   console.log('Message:', message);
@@ -125,6 +135,7 @@ async function main() {
   if (has('--teams') || TEAMS_WEBHOOK_URL) await sendTeams().catch(e=>console.error(e.message||e));
   if (has('--discord') || DISCORD_WEBHOOK_URL) await sendDiscord().catch(e=>console.error(e.message||e));
   if (has('--telegram') || TELEGRAM_BOT_TOKEN) await sendTelegram().catch(e=>console.error(e.message||e));
+  if (has('--slack') || SLACK_WEBHOOK_URL) await sendSlack().catch(e=>console.error(e.message||e));
 
   const contacts = loadContacts();
   if (!contacts.length) {
