@@ -419,9 +419,20 @@ export async function renderWallet(root) {
             <div id="tracker-coords" class="muted small" style="margin-top:6px">Last location: unknown</div>
             <div class="muted small" style="margin-top:10px">Notification sound: custom alert tone (plays on lost alert).</div>
           </div>
-          <div>
+          <div style="position:relative">
             <iframe id="tracker-map" title="Credit Card Tracker Map" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;background:#0b1020" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
-            <div class="muted small" style="margin-top:6px">Map shows last known/card location (OpenStreetMap).</div>
+            <div id="tracker-map-marker" style="position:absolute;left:50%;top:52%;transform:translate(-50%,-100%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2">
+              <div style="position:relative">
+                <div style="width:46px;height:46px;border-radius:50%;background:#16a34a;border:3px solid #dcfce7;display:grid;place-items:center;font-size:22px;box-shadow:0 8px 20px rgba(0,0,0,.35)">💳</div>
+                <div style="position:absolute;left:50%;top:42px;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid #16a34a"></div>
+              </div>
+              <div style="background:rgba(11,16,32,.94);border:1px solid #334155;color:#e5e7eb;padding:8px 10px;border-radius:10px;min-width:190px;box-shadow:0 8px 20px rgba(0,0,0,.35)">
+                <div style="font-weight:700;font-size:12px;display:flex;align-items:center;gap:6px"><span style="color:#22c55e">●</span>PlayForge Card Tracker</div>
+                <div id="tracker-map-msg" style="font-size:11px;color:#cbd5e1;margin-top:2px">Tracking active</div>
+                <div id="tracker-map-time" style="font-size:11px;color:#86efac;margin-top:2px">Time: --</div>
+              </div>
+            </div>
+            <div class="muted small" style="margin-top:6px">Map shows last known/card location (OpenStreetMap). Green pin = credit card location.</div>
           </div>
         </div>
       </div>
@@ -638,7 +649,12 @@ export async function renderWallet(root) {
       }
       if (status) status.innerHTML = (t.lost || t.stolen) ? ('Status: <strong style="color:#f87171">' + (t.stolen?'STOLEN':'LOST') + '</strong> • Auto alert active') : 'Status: <strong style="color:#86efac">Safe</strong> • Auto-tracking active';
       if (t.lat != null && t.lon != null) setTrackerMap(t.lat, t.lon);
-      if (t.at) { const c = root.querySelector('#tracker-coords'); if (c && t.lat!=null) c.textContent = 'Last location: ' + Number(t.lat).toFixed(5) + ', ' + Number(t.lon).toFixed(5) + ' • ' + new Date(t.at).toLocaleString(); }
+      const msg = root.querySelector('#tracker-map-msg');
+      const time = root.querySelector('#tracker-map-time');
+      const when = t.at ? new Date(t.at).toLocaleString() : '--';
+      if (msg) msg.textContent = t.stolen ? 'ALERT: Card marked stolen' : (t.lost ? 'ALERT: Card marked lost' : (t.lat!=null ? 'Card located' : 'Waiting for location...'));
+      if (time) time.textContent = 'Time: ' + when;
+      if (t.at) { const c = root.querySelector('#tracker-coords'); if (c && t.lat!=null) c.textContent = 'Last location: ' + Number(t.lat).toFixed(5) + ', ' + Number(t.lon).toFixed(5) + ' • ' + when; }
       renderTrackedCards();
     };
     let tracker = loadTracker();
