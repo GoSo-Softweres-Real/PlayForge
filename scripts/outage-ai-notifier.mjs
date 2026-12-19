@@ -1,0 +1,93 @@
+﻿import fs from 'fs';
+import path from 'path';
+
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GMAIL_USER = process.env.GMAIL_USER || ''; // e.g. your@gmail.com
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || ''; // Gmail App Password
+const OUTAGE_CONTACTS = process.env.OUTAGE_CONTACTS || 'scripts/outage-contacts.json';
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || '';
+const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN || '';
+const TWILIO_FROM = process.env.TWILIO_FROM || '';
+
+const args = process.argv.slice(2);
+const getArg = (name, def='') => { const i=args.indexOf(name); return i>=0 ? (args[i+1] ?? def) : def; };
+const has = (name) => args.includes(name);
+
+const status = getArg('--status', 'OUTAGE / SHUTDOWN');
+const reason = getArg('--reason', 'We are experiencing an outage. PlayForge services are currently unavailable.');
+const eta = getArg('--eta', 'Please check back later.');
+const outAudio = getArg('--audio', 'outage-message.wav');
+
+const message = `Hello. This is the PlayForge outage alert from GoSo Softweres. ${status}. ${reason} ${eta} For updates, please check PlayForge. Thank you.`;
+
+async function generateVoice() {
+  if (!GROQ_API_KEY) throw new Error('Missing GROQ_API_KEY');
+  const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'canopylabs/orpheus-v1-english', voice: 'troy', input: message, response_format: 'wav' })
+  });
+  if (!res.ok) { const t = await res.text().catch(()=> ''); throw new Error(`Groq TTS failed (${res.status}): ${t.slice(0,300)}`); }
+  const buf = Buffer.from(await res.arrayBuffer());
+  fs.writeFileSync(outAudio, buf);
+  console.log('Voice saved:', outAudio);
+}
+
+function loadContacts() {
+  const p = path.resolve(OUTAGE_CONTACTS);
+  if (!fs.existsSync(p)) return [];
+  const data = JSON.parse(fs.readFileSync(p,'utf8'));
+  return Array.isArray(data) ? data : (data.contacts || []);
+}
+
+async function sendGmail({ to, subject, text, attachmentPath }) {
+  let nodemailer;
+  try { nodemailer = (await import('nodemailer')).default; } catch {}
+  if (!nodemailer || !GMAIL_USER || !GMAIL_APP_PASSWORD) {
+    const eml = [`From: PlayForge Outage AI <${GMAIL_USER || 'no-reply@playforge.local'}>`,`To: ${to}`,`Subject: ${subject}`,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','',text,'',attachmentPath ? `[Voice attachment generated: ${attachmentPath}]` : ''].join('\r\n');
+    const file = `outage-email-${to.replace(/[^a-z0-9@._-]/gi,'_')}.eml`;
+    fs.writeFileSync(file, eml);
+    console.log('Gmail not configured / nodemailer missing. Saved draft:', file);
+    return { ok:false, draft:file };
+  }
+  const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
+  const info = await transporter.sendMail({ from: `"PlayForge Outage AI (GoSo Softweres)" <${GMAIL_USER}>`, to, subject, text, attachments: attachmentPath && fs.existsSync(attachmentPath) ? [{ filename: path.basename(attachmentPath), path: attachmentPath }] : [] });
+  console.log('Email sent:', to, info.messageId);
+  return { ok:true, id: info.messageId };
+}
+
+async function callByTwilio(toPhone) {
+  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM) {
+    console.log('Twilio not configured. Skipping real call for', toPhone);
+    console.log('Call script message:', message);
+    return { ok:false, skipped:true };
+  }
+  const url = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Calls.json`;
+  const body = new URLSearchParams({ To: toPhone, From: TWILIO_FROM, Twiml: `<Response><Say voice="alice">${message.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</Say></Response>` });
+  const res = await fetch(url, { method:'POST', headers:{ 'Authorization': 'Basic ' + Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64'), 'Content-Type':'application/x-www-form-urlencoded' }, body });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error(`Twilio call failed (${res.status}): ${JSON.stringify(data).slice(0,300)}`);
+  console.log('Call placed:', toPhone, data.sid);
+  return { ok:true, sid:data.sid };
+}
+
+async function main() {
+  console.log('PlayForge Outage AI (GoSo Softweres)');
+  console.log('Message:', message);
+  if (!has('--no-voice')) await generateVoice();
+  const contacts = loadContacts();
+  if (!contacts.length) {
+    console.log('No contacts found in', OUTAGE_CONTACTS);
+    console.log('Create it like: [{"name":"Person","email":"person@gmail.com","phone":"+15551234567"}]');
+    return;
+  }
+  for (const c of contacts) {
+    const name = c.name || 'there';
+    const subject = `PlayForge Outage Alert — ${status}`;
+    const text = `Hi ${name},\n\n${message}\n\n— PlayForge Outage AI\nGoSo Softweres`;
+    if (c.email) await sendGmail({ to: c.email, subject, text, attachmentPath: outAudio });
+    if (c.phone && has('--call')) await callByTwilio(c.phone);
+  }
+}
+
+main().catch(e => { console.error(e.message || e); process.exit(1); });
