@@ -1876,6 +1876,17 @@ select.input { appearance: none; cursor: pointer; }
 }
 
 
+/* window / screen fit: never leave dead space or overflow */
+html, body { width: 100%; height: 100%; margin: 0; }
+body { max-width: 100vw; overflow-x: hidden; }
+.app-shell { width: 100%; max-width: 100vw; overflow-x: hidden; }
+.main { width: 100%; max-width: 100%; overflow-x: hidden; }
+.view { width: 100%; max-width: 1320px; box-sizing: border-box; overflow-x: hidden; }
+.topbar, .sidebar, .page-head, .card, .grid, .row { box-sizing: border-box; max-width: 100%; }
+.sidebar { overflow-y: auto; }
+.topbar-actions { flex-shrink: 0; }
+.search-trigger { flex-shrink: 1; min-width: 0; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
 /* --- responsive safety (fit any screen) --- */
 html, body, .app-shell, .main, .view { max-width: 100%; }
 html { font-size: clamp(14px, 0.35vw + 12px, 18px); }

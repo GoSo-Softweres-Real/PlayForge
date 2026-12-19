@@ -87,6 +87,7 @@ function createWindow() {
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
 
   mainWindow.once('ready-to-show', () => {
+    mainWindow.maximize();
     mainWindow.show();
   });
 
