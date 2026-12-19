@@ -458,6 +458,8 @@ function bindInstallPrompt() {
 }
 
 /* ---------------- boot ---------------- */
+const PLAYFORGE_OUTAGE = { on: true, title: 'PlayForge is temporarily shut down', message: 'We are experiencing an outage. PlayForge services are currently unavailable. Please try again later.', since: '2026-12-19' };
+
 async function boot() {
   const bootEl = document.getElementById('boot');
   const appEl = document.getElementById('app');
