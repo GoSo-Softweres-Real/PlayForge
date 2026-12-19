@@ -841,19 +841,32 @@ class Store {
       const base = user.cardProfile || { name:user.username||'Player', pin:'1234', password:'playforge', activated:false, activatedAt:null, cardNumber:null };
       user.walletCards = [{
         id: 'card_' + Math.random().toString(36).slice(2,10),
+        walletId: 'PFW-' + Math.random().toString(36).toUpperCase().slice(2,6) + '-' + String(Math.floor(1000+Math.random()*9000)),
         name: String(base.name || user.username || 'Player').slice(0,24),
         pin: String(base.pin || '1234').slice(0,6),
         password: String(base.password || 'playforge').slice(0,32),
         activated: !!base.activated,
         activatedAt: base.activatedAt || null,
         cardNumber: base.cardNumber || ('5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000))),
-        tracked: true
+        tracked: true,
+        status: base.activated ? 'ACTIVE' : 'TEMPORARILY LOCKED',
+        statusHistory: [{ status: base.activated ? 'ACTIVE' : 'TEMPORARILY LOCKED', at: Date.now(), note: 'Card created' }],
+        incidents: [],
+        locationEvents: []
       }];
     }
-    user.walletCards = user.walletCards.slice(0,10);
+    user.walletCards = user.walletCards.slice(0,10).map(c => {
+      c.walletId = c.walletId || ('PFW-' + Math.random().toString(36).toUpperCase().slice(2,6) + '-' + String(Math.floor(1000+Math.random()*9000)));
+      c.status = c.status || (c.stolen ? 'STOLEN' : c.lost ? 'LOST' : (c.activated ? 'ACTIVE' : 'TEMPORARILY LOCKED'));
+      c.statusHistory = Array.isArray(c.statusHistory) ? c.statusHistory : [{ status:c.status, at:Date.now(), note:'Status initialized' }];
+      c.incidents = Array.isArray(c.incidents) ? c.incidents : [];
+      c.locationEvents = Array.isArray(c.locationEvents) ? c.locationEvents : [];
+      c.tracked = c.tracked !== false;
+      return c;
+    });
     user.activeCardId = user.activeCardId || (user.walletCards[0] && user.walletCards[0].id) || null;
     const active = user.walletCards.find(c=>c.id===user.activeCardId) || user.walletCards[0] || null;
-    if (active) { user.activeCardId = active.id; user.cardProfile = { name:active.name, pin:active.pin, password:active.password, activated:!!active.activated, activatedAt:active.activatedAt||null, cardNumber:active.cardNumber }; }
+    if (active) { user.activeCardId = active.id; user.cardProfile = { name:active.name, pin:active.pin, password:active.password, activated:!!active.activated, activatedAt:active.activatedAt||null, cardNumber:active.cardNumber, walletId:active.walletId, status:active.status }; }
     return user.walletCards;
   }
 
@@ -902,6 +915,92 @@ class Store {
     return { ok:true, cardProfile: user.cardProfile, walletCards: user.walletCards, activeCardId: user.activeCardId };
   }
 
+
+  _pushCardHistory(card, status, note, meta={}) {
+    card.statusHistory = Array.isArray(card.statusHistory) ? card.statusHistory : [];
+    card.statusHistory.unshift({ status, at: Date.now(), note: String(note||'').slice(0,200), ...meta });
+    card.statusHistory = card.statusHistory.slice(0,100);
+  }
+
+  _pushSecurityEvent(user, event) {
+    user.securityEvents = Array.isArray(user.securityEvents) ? user.securityEvents : [];
+    user.securityEvents.unshift({ id:'sec_' + Math.random().toString(36).slice(2,10), at: Date.now(), ...event });
+    user.securityEvents = user.securityEvents.slice(0,200);
+    this.data.securityEvents = Array.isArray(this.data.securityEvents) ? this.data.securityEvents : [];
+    this.data.securityEvents.unshift({ userId:user.id, username:user.username, ...user.securityEvents[0] });
+    this.data.securityEvents = this.data.securityEvents.slice(0,500);
+  }
+
+  _pushNotification(user, n) {
+    user.notifications = Array.isArray(user.notifications) ? user.notifications : [];
+    const item = { id:'ntf_' + Math.random().toString(36).slice(2,10), at:Date.now(), read:false, ...n };
+    user.notifications.unshift(item);
+    user.notifications = user.notifications.slice(0,200);
+    return item;
+  }
+
+  setCardStatus(userId, cardId, status, note='', meta={}) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const cards = this._ensureWalletCards(user);
+    const card = cards.find(c=>c.id===cardId) || cards.find(c=>c.id===user.activeCardId) || cards[0];
+    if (!card) return { ok:false, error:'No card found.' };
+    const allowed = ['ACTIVE','TEMPORARILY LOCKED','LOST','STOLEN','RECOVERED','DEACTIVATED','REPLACED'];
+    if (!allowed.includes(status)) return { ok:false, error:'Invalid status.' };
+    card.status = status;
+    card.activated = status === 'ACTIVE' || status === 'RECOVERED';
+    card.lost = status === 'LOST';
+    card.stolen = status === 'STOLEN';
+    card.tracked = true;
+    if (status === 'LOST' || status === 'STOLEN') { card.blockedFromSimulatedTransactions = true; card.incidentAt = Date.now(); }
+    if (status === 'ACTIVE' || status === 'RECOVERED') { card.blockedFromSimulatedTransactions = false; }
+    if (status === 'DEACTIVATED' || status === 'REPLACED') { card.blockedFromSimulatedTransactions = true; }
+    this._pushCardHistory(card, status, note, meta);
+    const priority = status === 'STOLEN' ? 'critical' : (status === 'LOST' ? 'high' : 'normal');
+    this._pushSecurityEvent(user, { type:'card_status', priority, cardId:card.id, walletId:card.walletId, status, note:String(note||'').slice(0,200) });
+    this._pushNotification(user, { type:'security', priority, title:'PlayForge Wallet Security Alert', message: (card.walletId||'Card') + ' status: ' + status + (note?(' — '+String(note).slice(0,120)):'') , cardId:card.id, status });
+    this.save();
+    return { ok:true, card, cards:user.walletCards, activeCardId:user.activeCardId, cardProfile:user.cardProfile };
+  }
+
+  reportCardIncident(userId, payload={}) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const cards = this._ensureWalletCards(user);
+    const card = cards.find(c=>c.id===payload.cardId) || cards.find(c=>c.id===user.activeCardId) || cards[0];
+    if (!card) return { ok:false, error:'No card found.' };
+    const kind = String(payload.kind||'').toUpperCase();
+    const status = kind === 'STOLEN' ? 'STOLEN' : kind === 'LOST' ? 'LOST' : kind === 'RECOVERED' ? 'RECOVERED' : null;
+    if (!status) return { ok:false, error:'Invalid incident type.' };
+    const where = String(payload.where||'').slice(0,160);
+    const source = payload.source === 'device' ? 'USER_AUTHORISED_DEVICE_LOCATION' : (payload.source === 'simulated' ? 'SIMULATED_TRANSACTION_LOCATION' : 'USER_SUBMITTED_REPORT');
+    const loc = (payload.lat!=null && payload.lon!=null) ? { lat:Number(payload.lat), lon:Number(payload.lon), accuracy: payload.accuracy!=null?Number(payload.accuracy):null } : null;
+    const incident = { id:'inc_' + Math.random().toString(36).slice(2,10), kind:status, at:Date.now(), where, source, location:loc, note:String(payload.note||'').slice(0,200) };
+    card.incidents = Array.isArray(card.incidents)?card.incidents:[];
+    card.incidents.unshift(incident);
+    card.incidents = card.incidents.slice(0,100);
+    if (loc) {
+      card.locationEvents = Array.isArray(card.locationEvents)?card.locationEvents:[];
+      card.locationEvents.unshift({ id:'loc_' + Math.random().toString(36).slice(2,10), type:status, at:incident.at, source, lat:loc.lat, lon:loc.lon, accuracy:loc.accuracy, label:where||status });
+      card.locationEvents = card.locationEvents.slice(0,200);
+      card.lastLocation = { ...loc, at: incident.at, deviceName: source };
+    }
+    const r = this.setCardStatus(userId, card.id, status, where || status, { incidentId: incident.id, source });
+    if (!r.ok) return r;
+    // attach incident to latest history
+    return { ok:true, incident, card:r.card, cards:r.cards, notification:r.card && (user.notifications||[])[0] || null };
+  }
+
+  listNotifications(userId) {
+    const user = this.getUser(userId); if (!user) return null;
+    user.notifications = Array.isArray(user.notifications)?user.notifications:[];
+    return { ok:true, notifications:user.notifications.slice(0,100) };
+  }
+  markNotificationRead(userId, id) {
+    const user = this.getUser(userId); if (!user) return { ok:false, error:'User not found.' };
+    const n = (user.notifications||[]).find(x=>x.id===id); if(!n) return { ok:false, error:'Not found.' };
+    n.read = true; this.save(); return { ok:true };
+  }
 
   bankFor(userId) {
     const user = this.getUser(userId);

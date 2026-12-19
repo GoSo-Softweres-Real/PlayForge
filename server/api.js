@@ -559,6 +559,26 @@ function createApi({ store, realtime, config }) {
     res.json({ ...result, wallet: store.walletFor(req.user.id) });
   });
 
+  router.post('/wallet/card-status', authUser, (req, res) => {
+    const result = store.setCardStatus(req.user.id, req.body?.cardId || null, String(req.body?.status||''), String(req.body?.note||''), {});
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+  router.post('/wallet/report-incident', authUser, (req, res) => {
+    const result = store.reportCardIncident(req.user.id, req.body || {});
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+  router.get('/notifications', authUser, (req, res) => {
+    const data = store.listNotifications(req.user.id);
+    if (!data) return res.status(404).json({ error: 'User not found.' });
+    res.json(data);
+  });
+  router.post('/notifications/read', authUser, (req, res) => {
+    const result = store.markNotificationRead(req.user.id, String(req.body?.id||''));
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
   router.post('/wallet/activate-card', authUser, (req, res) => {
     const result = store.activateCard(req.user.id);
     if (!result.ok) return res.status(400).json({ error: result.error });

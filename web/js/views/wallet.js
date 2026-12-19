@@ -302,8 +302,8 @@ export async function renderWallet(root) {
               <div class="muted small">Your Credit Cards (${(w.walletCards||[]).length}/10) — This Is Tracked</div>
               ${(w.walletCards||[]).map(c => `<div class="row" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;align-items:center;flex-wrap:wrap">
                 <strong style="flex:1 1 120px">${esc(c.name||'Card')}</strong>
-                <span class="muted small">${esc(c.cardNumber||'')}</span>
-                <span class="badge ${c.activated?'green':'warm'}">${c.activated?'Activated':'Not active'}</span>
+                <span class="muted small">${esc(c.walletId||c.cardNumber||'')}</span>
+                <span class="badge ${(c.status==='LOST'||c.status==='STOLEN'||c.status==='DEACTIVATED')?'warm':'green'}">${esc(c.status || (c.activated?'ACTIVE':'LOCKED'))}</span>
                 ${w.activeCardId===c.id?'<span class="badge purple">In use</span>':''}
                 <button class="btn subtle tiny" data-switch-card-id="${esc(c.id)}">Switch Card</button>
                 <button class="btn ghost tiny" data-activate-card-id="${esc(c.id)}">Activate</button>
@@ -419,7 +419,13 @@ export async function renderWallet(root) {
             </div>
             <div id="tracker-status" class="muted small" style="margin-top:10px">Status: Safe • Auto-tracking active</div>
             <div id="tracker-coords" class="muted small" style="margin-top:6px">Last location: unknown</div>
-            <div id="tracker-cards" style="display:grid;gap:8px;margin-top:10px"></div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="btn danger tiny" id="report-lost-card">Report Lost</button>
+  <button class="btn danger tiny" id="report-stolen-card">Report Stolen</button>
+  <button class="btn subtle tiny" id="report-recovered-card">Mark Recovered</button>
+</div>
+<div class="muted small" style="margin-top:8px">Lost/stolen reports create a security event, block simulated card use, and save a map location event (user-reported/device-authorised). Paper cards do not broadcast GPS.</div>
+<div id="tracker-cards" style="display:grid;gap:8px;margin-top:10px"></div>
           </div>
           <div style="position:relative">
             <iframe id="tracker-map" title="Credit Card Tracker Map" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;background:#0b1020" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
@@ -716,6 +722,26 @@ export async function renderWallet(root) {
       } catch {}
     };
 
+    async function reportIncident(kind){
+      try {
+        const where = prompt('Where was the card last seen / incident location? (optional)') || '';
+        let lat=null, lon=null, accuracy=null, source='report';
+        if (navigator.geolocation) {
+          try {
+            const pos = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:8000}));
+            lat=pos.coords.latitude; lon=pos.coords.longitude; accuracy=pos.coords.accuracy; source='device';
+          } catch {}
+        }
+        await api.reportCardIncident({ kind, where, lat, lon, accuracy, source });
+        toast({ type:'success', message: 'Card reported ' + kind.toLowerCase() + '.' });
+        startTrackerAlarm();
+        await notifyLostCard(kind==='STOLEN'?'stolen':'lost');
+        renderWallet(root);
+      } catch (err) { notifyError(err); }
+    }
+    root.querySelector('#report-lost-card')?.addEventListener('click', ()=>reportIncident('LOST'));
+    root.querySelector('#report-stolen-card')?.addEventListener('click', ()=>reportIncident('STOLEN'));
+    root.querySelector('#report-recovered-card')?.addEventListener('click', async ()=>{ try { await api.reportCardIncident({ kind:'RECOVERED' }); toast({type:'success',message:'Card marked recovered.'}); stopTrackerAlarm(); renderWallet(root);} catch(err){ notifyError(err);} });
     root.querySelector('#tracker-enable-alerts')?.addEventListener('click', async () => {
       try { if ('Notification' in window) await Notification.requestPermission(); } catch {}
       try { playTrackerAlertSound(); } catch {}
