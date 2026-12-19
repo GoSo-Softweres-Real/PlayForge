@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const githubBridge = require('./github-bridge');
 
 const GAME_IDS = ['ttt', 'c4', 'pong', 'reaction', 'rps', 'memory', 'snake', 'g2048', 'trivia'];
 
@@ -912,6 +913,8 @@ class Store {
     if (typeof payload.lost === 'boolean') card.lost = payload.lost;
     if (typeof payload.stolen === 'boolean') card.stolen = payload.stolen;
     this.save();
+    if (card.stolen) this._maybeGithubCardAlert(user, card, 'stolen');
+    else if (card.lost) this._maybeGithubCardAlert(user, card, 'lost');
     return { ok:true, card, cards: user.walletCards };
   }
 
@@ -926,6 +929,19 @@ class Store {
     card.tracked = true;
     this.save();
     return { ok:true, card, cards: user.walletCards };
+  }
+
+  _maybeGithubCardAlert(user, card, status) {
+    try {
+      const now = Date.now();
+      const same = card.lastGithubAlertStatus === status;
+      const recent = now - (card.lastGithubAlertAt || 0) < 15 * 60 * 1000;
+      if (same && recent) return;
+      card.lastGithubAlertStatus = status;
+      card.lastGithubAlertAt = now;
+      this.save();
+      Promise.resolve(githubBridge.notifyCardAlert({ user, card, status, location: card.lastLocation || null })).catch(() => {});
+    } catch {}
   }
 
   getCardTracking(userId) {
