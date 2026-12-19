@@ -900,6 +900,39 @@ class Store {
     return { ok:true, cardProfile: user.cardProfile, walletCards: user.walletCards, activeCardId: user.activeCardId };
   }
 
+
+  trackCardPing(userId, payload={}) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const cards = this._ensureWalletCards(user);
+    const card = cards.find(c=>c.id===payload.cardId) || cards.find(c=>c.id===user.activeCardId) || cards[0];
+    if (!card) return { ok:false, error:'No card found.' };
+    card.lastLocation = { lat:Number(payload.lat), lon:Number(payload.lon), accuracy:Number(payload.accuracy||0)||null, at:Date.now(), deviceName:String(payload.deviceName||'device').slice(0,40) };
+    card.tracked = true;
+    if (typeof payload.lost === 'boolean') card.lost = payload.lost;
+    this.save();
+    return { ok:true, card, cards: user.walletCards };
+  }
+
+  setCardLost(userId, cardId, lost=true) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const cards = this._ensureWalletCards(user);
+    const card = cards.find(c=>c.id===cardId) || cards.find(c=>c.id===user.activeCardId) || cards[0];
+    if (!card) return { ok:false, error:'No card found.' };
+    card.lost = !!lost;
+    card.lostAt = lost ? Date.now() : null;
+    card.tracked = true;
+    this.save();
+    return { ok:true, card, cards: user.walletCards };
+  }
+
+  getCardTracking(userId) {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    this._ensureWalletCards(user);
+    return { ok:true, cards: user.walletCards || [], activeCardId: user.activeCardId || null };
+  }
   recentOpponents(userId, limit = 8) {
     const seen = new Set();
     const out = [];

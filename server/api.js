@@ -565,6 +565,23 @@ function createApi({ store, realtime, config }) {
     res.json({ ...result, wallet: store.walletFor(req.user.id) });
   });
 
+  // ---------- Credit card tracking ----------
+  router.get('/wallet/tracking', authUser, (req, res) => {
+    const data = store.getCardTracking(req.user.id);
+    if (!data) return res.status(404).json({ error: 'User not found.' });
+    res.json(data);
+  });
+  router.post('/wallet/tracking/ping', authUser, (req, res) => {
+    const result = store.trackCardPing(req.user.id, req.body || {});
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+  router.post('/wallet/tracking/lost', authUser, (req, res) => {
+    const result = store.setCardLost(req.user.id, req.body?.cardId || null, !!req.body?.lost);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+
   // ---------- PlayForge Plus ----------
   router.get('/plus', authUser, (req, res) => {
     const data = store.plusFor(req.user.id);

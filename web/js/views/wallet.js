@@ -628,6 +628,17 @@ export async function renderWallet(root) {
       if (t.at) { const c = root.querySelector('#tracker-coords'); if (c && t.lat!=null) c.textContent = 'Last location: ' + Number(t.lat).toFixed(5) + ', ' + Number(t.lon).toFixed(5) + ' • ' + new Date(t.at).toLocaleString(); }
     };
     let tracker = loadTracker();
+    const renderTrackedCards = (cards=[]) => {
+      const box = root.querySelector('#tracker-cards');
+      if(!box) return;
+      const list = (cards && cards.length ? cards : (w.walletCards||[])).slice(0,10);
+      box.innerHTML = list.length ? list.map(c => `<div class="row" style="gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;align-items:center">
+        <span style="font-size:20px">💳</span>
+        <div style="flex:1;min-width:0"><strong style="display:block">${esc(c.name||'Card')}</strong><div class="muted small">${esc(c.cardNumber||'')} ${c.lastLocation ? '• tracked' : '• no location yet'}</div></div>
+        <span class="badge ${c.lost?'warm':'green'}">${c.lost?'LOST':'TRACKED'}</span>
+      </div>`).join('') : '<div class="muted small">No credit cards yet.</div>';
+    };
+    renderTrackedCards(w.walletCards||[]);
     applyTrackerUi(tracker);
     root.querySelector('#tracker-locate')?.addEventListener('click', () => {
       if (!navigator.geolocation) return toast({ type:'warn', message:'Geolocation not supported on this device.' });

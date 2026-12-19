@@ -515,14 +515,66 @@ class Api {
     return this.request('/api/account/export');
   }
 
-  async wallet() { return this.mode === 'offline' ? { coins: this.local.data?.coins||0, forgePoints: this.local.data?.forgePoints||0, cards: this.local.data?.cards||[], transactions: this.local.data?.walletTx||[], catalog: [] } : this.request('/api/wallet'); }
+  _ensureLocalWalletCards() {
+    const d = this.local.data || (this.local.data = this.local.default());
+    if (!Array.isArray(d.walletCards)) {
+      d.walletCards = [{
+        id: 'local_card_1', name: d.username || 'Player', pin: '1234', password: 'playforge',
+        activated: false, activatedAt: null, tracked: true,
+        cardNumber: '5284 1900 ' + String(Math.floor(1000+Math.random()*9000)) + ' ' + String(Math.floor(1000+Math.random()*9000))
+      }];
+    }
+    d.walletCards = d.walletCards.slice(0,10);
+    d.activeCardId = d.activeCardId || d.walletCards[0]?.id || null;
+    const active = d.walletCards.find(c=>c.id===d.activeCardId) || d.walletCards[0] || null;
+    if (active) d.cardProfile = { name: active.name, pin: active.pin, password: active.password, activated: !!active.activated, activatedAt: active.activatedAt||null, cardNumber: active.cardNumber };
+    this.local.save();
+    return d.walletCards;
+  }
+  async wallet() {
+    if (this.mode === 'offline') {
+      this._ensureLocalWalletCards();
+      const d = this.local.data || {};
+      return { coins: d.coins||0, forgePoints: d.forgePoints||0, cards: d.cards||[], transactions: d.walletTx||[], catalog: [], cardProfile: d.cardProfile || { name:d.username||'Player' }, walletCards: d.walletCards||[], activeCardId: d.activeCardId||null, maxWalletCards: 10 };
+    }
+    return this.request('/api/wallet');
+  }
   async buyCard(cardId, currency='coins') { if (this.mode==='offline') throw new ApiError('Wallet requires a server account.'); return this.request('/api/wallet/buy-card', { method:'POST', body:{ cardId, currency } }); }
   async redeemGiftCode(code) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to redeem gift codes.'); return this.request('/api/wallet/redeem', { method:'POST', body:{ code } }); }
   async redeemQrPayload(payload) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to scan rewards.'); return this.request('/api/wallet/redeem-qr', { method:'POST', body:{ payload } }); }
   async giftCode(code) { return this.request('/api/wallet/gift/' + encodeURIComponent(code)); }
-  async topUpWallet(coins=0, points=0) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to top up wallet.'); return this.request('/api/wallet/topup', { method:'POST', body:{ coins, points, note:'Wallet top up' } }); }
-  async setCardProfile(name, pin, password, cardId) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to edit card.'); return this.request('/api/wallet/card-profile', { method:'POST', body:{ name, pin, password, cardId } }); }
-  async activateWalletCard(cardId=null) { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to activate card.'); return this.request('/api/wallet/activate-card', { method:'POST', body:{ cardId } }); }
+  async topUpWallet(coins=0, points=0) {
+    if (this.mode==='offline') {
+      const d=this.local.data; d.coins=(d.coins||0)+Math.max(0,Math.floor(Number(coins)||0)); d.forgePoints=(d.forgePoints||0)+Math.max(0,Math.floor(Number(points)||0)); this.local.save();
+      return { ok:true, coins:d.coins, forgePoints:d.forgePoints };
+    }
+    return this.request('/api/wallet/topup', { method:'POST', body:{ coins, points, note:'Wallet top up' } });
+  }
+  async setCardProfile(name, pin, password, cardId) {
+    if (this.mode==='offline') {
+      const cards=this._ensureLocalWalletCards(); const d=this.local.data;
+      const card = cards.find(c=>c.id===cardId) || cards.find(c=>c.id===d.activeCardId) || cards[0];
+      if(card){ card.name=String(name||card.name||'Player').slice(0,24); card.pin=String(pin??card.pin??'1234').replace(/\D/g,'').slice(0,6)||'1234'; card.password=String(password??card.password??'playforge').slice(0,32)||'playforge'; d.activeCardId=card.id; }
+      this._ensureLocalWalletCards(); return { ok:true, cardProfile:d.cardProfile, walletCards:d.walletCards };
+    }
+    return this.request('/api/wallet/card-profile', { method:'POST', body:{ name, pin, password, cardId } });
+  }
+  async getCardTracking() { if (this.mode==='offline') { this._ensureLocalWalletCards(); return { ok:true, cards:this.local.data.walletCards||[], activeCardId:this.local.data.activeCardId||null }; } return this.request('/api/wallet/tracking'); }
+  async trackCardPing(payload={}) { if (this.mode==='offline') { this._ensureLocalWalletCards(); const d=this.local.data; const card=(d.walletCards||[]).find(c=>c.id===payload.cardId)|| (d.walletCards||[]).find(c=>c.id===d.activeCardId)||(d.walletCards||[])[0]; if(card){ card.lastLocation={lat:Number(payload.lat),lon:Number(payload.lon),accuracy:Number(payload.accuracy||0)||null,at:Date.now(),deviceName:String(payload.deviceName||'device')}; card.tracked=true; if(typeof payload.lost==='boolean') card.lost=payload.lost; this.local.save(); } return { ok:true, card, cards:d.walletCards||[] }; } return this.request('/api/wallet/tracking/ping', { method:'POST', body: payload }); }
+  async setCardLost(cardId=null, lost=true) { if (this.mode==='offline') { this._ensureLocalWalletCards(); const d=this.local.data; const card=(d.walletCards||[]).find(c=>c.id===cardId)||(d.walletCards||[]).find(c=>c.id===d.activeCardId)||(d.walletCards||[])[0]; if(card){ card.lost=!!lost; card.lostAt=lost?Date.now():null; card.tracked=true; this.local.save(); } return { ok:true, card, cards:d.walletCards||[] }; } return this.request('/api/wallet/tracking/lost', { method:'POST', body:{ cardId, lost } }); }
+  async activateWalletCard(cardId=null) {
+    if (this.mode==='offline') {
+      const cards=this._ensureLocalWalletCards(); const d=this.local.data;
+      let card = cardId ? cards.find(c=>c.id===cardId) : null;
+      if(!card){
+        if(cards.length>=10) throw new ApiError('Max 10 credit cards reached.');
+        card={ id:'local_card_'+Math.random().toString(36).slice(2,10), name:(d.username||'Player')+' '+(cards.length+1), pin:'1234', password:'playforge', activated:true, activatedAt:Date.now(), tracked:true, cardNumber:'5284 1900 '+String(Math.floor(1000+Math.random()*9000))+' '+String(Math.floor(1000+Math.random()*9000)) };
+        cards.push(card);
+      } else { card.activated=true; card.activatedAt=card.activatedAt||Date.now(); card.tracked=true; }
+      d.activeCardId=card.id; this._ensureLocalWalletCards(); return { ok:true, cardProfile:d.cardProfile, walletCards:d.walletCards, activeCardId:d.activeCardId };
+    }
+    return this.request('/api/wallet/activate-card', { method:'POST', body:{ cardId } });
+  }
   async plus() { if (this.mode==='offline') return { plus:{ active:false }, plans:[], coins:this.local.data?.coins||0, forgePoints:0 }; return this.request('/api/plus'); }
   async buyPlus(planId, currency='coins') { if (this.mode==='offline') throw new ApiError('PlayForge Plus requires a server account.'); return this.request('/api/plus/buy', { method:'POST', body:{ planId, currency } }); }
   async sessions() { return this.request('/api/auth/sessions'); }
