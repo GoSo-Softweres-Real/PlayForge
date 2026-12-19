@@ -66,7 +66,9 @@ async function notifyCardAlert({ user, card, status, location }) {
     '- User: ' + (user && (user.username || user.id) || 'unknown'),
     '- Last location: ' + loc,
     '',
-    '> Optional GitHub bridge notification. Real tracker alert/sound is handled by PlayForge app notifications.'
+    '> Optional GitHub bridge notification. Real tracker alert/sound is handled by PlayForge app notifications.',
+    '',
+    'Open in Octobox: https://octobox.io/?q=repo%3A' + encodeURIComponent(repo) + '+label%3A' + encodeURIComponent(label)
   ].join('\n');
 
   return await postJson('https://api.github.com/repos/' + owner + '/' + name + '/issues', token, { title, body, labels: [label] });

@@ -402,22 +402,21 @@ export async function renderWallet(root) {
 
       <div class="card" style="margin-top:14px" id="card-tracker-section">
         <div class="section-head"><h2>${icon('location',16)} Credit Card Tracker</h2></div>
-        <p class="muted small" style="margin-top:6px">Track your PlayForge credit card location, get lost-card alerts, and play an alert sound.</p>
+        <p class="muted small" style="margin-top:6px">Auto-tracks your PlayForge credit card. If lost/stolen is detected, you get a system notification + alert sound.</p>
         <div id="tracker-alert" style="display:none;margin-top:12px;padding:14px;border-radius:14px;border:1px solid #ef4444;background:rgba(239,68,68,.12);color:#fecaca">
           <strong>⚠️ Tracker Alert: ur credit card is lost</strong>
-          <div class="muted small" style="margin-top:6px;color:#fecaca">Your credit card was marked as lost. Use the map to track its last location.</div>
+          <div class="muted small" style="margin-top:6px;color:#fecaca">Auto-detected by PlayForge tracker.</div>
         </div>
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px">
           <div>
             <div class="row" style="gap:8px;flex-wrap:wrap">
-              <button class="btn primary" id="tracker-locate">${icon('location',16)} Locate Card</button>
-              <button class="btn danger" id="tracker-lost">Mark Lost</button>
-              <button class="btn subtle" id="tracker-found">Mark Found</button>
-              <button class="btn ghost" id="tracker-sound">Test Alert Sound</button>
+              <button class="btn primary" id="tracker-enable-alerts">Enable Alerts</button>
+              <a class="btn subtle" href="https://octobox.io/?q=repo%3AGoSo-Softweres-Real%2FPlayForge+label%3Acard-tracker-alert" target="_blank" rel="noopener">Open Alerts in Octobox</a>
+              <span class="muted small">Auto-tracking is on (system notification + sound). GitHub bridge is optional.</span>
             </div>
-            <div id="tracker-status" class="muted small" style="margin-top:10px">Status: Safe • No alert</div>
+            <div id="tracker-status" class="muted small" style="margin-top:10px">Status: Safe • Auto-tracking active</div>
             <div id="tracker-coords" class="muted small" style="margin-top:6px">Last location: unknown</div>
-            <div class="muted small" style="margin-top:10px">Notification sound: custom alert tone (plays on lost alert).</div>
+            <div id="tracker-cards" style="display:grid;gap:8px;margin-top:10px"></div>
           </div>
           <div style="position:relative">
             <iframe id="tracker-map" title="Credit Card Tracker Map" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;background:#0b1020" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
