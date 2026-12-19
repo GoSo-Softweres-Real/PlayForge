@@ -58,9 +58,6 @@ const NAV = [
   { id: 'tournaments', label: 'Tournaments', href: '/tournaments', icon: 'trophy' },
   { id: 'clubs', label: 'Clubs', href: '/clubs', icon: 'users' },
   { id: 'calls', label: 'Calls', href: '/calls', icon: 'users' },
-  { id: 'plus', label: 'Plus', href: '/plus', icon: 'star' },
-  { id: 'market', label: 'USB Market', href: '/market', icon: 'card' },
-  { id: 'bank', label: 'Bank', href: '/bank', icon: 'bank' },
   { id: 'profile', label: 'Profile', href: '/me', icon: 'user' },
   { id: 'settings', label: 'Settings', href: '/settings', icon: 'settings' }
 ];
@@ -302,20 +299,11 @@ async function renderRoute(route) {
       case 'replay':
         result = await renderReplay(view, route);
         break;
-      case 'wallet':
-        result = await renderWallet(view, route);
-        break;
       case 'calls':
         result = await renderCalls(view, route);
         break;
       case 'plus':
         result = await renderPlus(view, route);
-        break;
-      case 'market':
-        result = await renderMarket(view, route);
-        break;
-      case 'bank':
-        result = await renderBank(view, route);
         break;
       case 'studio':
         result = await renderStudio(view, route);
