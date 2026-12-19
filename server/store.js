@@ -820,7 +820,8 @@ class Store {
   walletFor(userId) {
     const user = this.getUser(userId);
     if (!user) return null;
-    return { coins: user.coins||0, forgePoints: user.forgePoints||0, cards: user.cards||[], transactions: (user.walletTx||[]).slice(0,30), catalog: CARD_ITEMS, cardProfile: user.cardProfile || { name: user.username || 'Player' } };
+    this._ensureWalletCards(user);
+    return { coins: user.coins||0, forgePoints: user.forgePoints||0, cards: user.cards||[], transactions: (user.walletTx||[]).slice(0,30), catalog: CARD_ITEMS, cardProfile: user.cardProfile || { name: user.username || 'Player' }, walletCards: user.walletCards||[], activeCardId: user.activeCardId||null, maxWalletCards: 10 };
   }
 
   topUpWallet(userId, coins=0, points=0, note='Wallet top up') {
@@ -901,6 +902,78 @@ class Store {
     return { ok:true, cardProfile: user.cardProfile, walletCards: user.walletCards, activeCardId: user.activeCardId };
   }
 
+
+  bankFor(userId) {
+    const user = this.getUser(userId);
+    if (!user) return null;
+    user.bank = user.bank || { balance:0, pin:'', transactions:[] };
+    user.bank.transactions = user.bank.transactions || [];
+    return { ok:true, bank:user.bank, coins:user.coins||0, forgePoints:user.forgePoints||0, walletCards:user.walletCards||[] };
+  }
+
+  bankDeposit(userId, amount) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const v = Math.max(0, Math.floor(Number(amount)||0));
+    if (!v || v > 100000) return { ok:false, error:'Amount must be between 1 and 100000.' };
+    if ((user.coins||0) < v) return { ok:false, error:'Not enough Forge Coins.' };
+    user.coins -= v;
+    user.bank = user.bank || { balance:0, pin:'', transactions:[] };
+    user.bank.balance = (user.bank.balance||0) + v;
+    user.bank.transactions = user.bank.transactions || [];
+    user.bank.transactions.unshift({ type:'deposit', amount:v, at:Date.now() });
+    user.bank.transactions = user.bank.transactions.slice(0,100);
+    this.save();
+    return { ok:true, bank:user.bank, coins:user.coins };
+  }
+
+  bankWithdraw(userId, amount) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const v = Math.max(0, Math.floor(Number(amount)||0));
+    if (!v || v > 100000) return { ok:false, error:'Amount must be between 1 and 100000.' };
+    user.bank = user.bank || { balance:0, pin:'', transactions:[] };
+    if ((user.bank.balance||0) < v) return { ok:false, error:'Not enough bank balance.' };
+    user.bank.balance -= v;
+    user.coins = (user.coins||0) + v;
+    user.bank.transactions = user.bank.transactions || [];
+    user.bank.transactions.unshift({ type:'withdraw', amount:v, at:Date.now() });
+    user.bank.transactions = user.bank.transactions.slice(0,100);
+    this.save();
+    return { ok:true, bank:user.bank, coins:user.coins };
+  }
+
+  bankTransfer(userId, toLogin, amount) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    const target = this.getUserByLogin(String(toLogin||'').trim());
+    if (!target) return { ok:false, error:'Recipient not found.' };
+    if (target.id === user.id) return { ok:false, error:'Cannot transfer to yourself.' };
+    const v = Math.max(0, Math.floor(Number(amount)||0));
+    if (!v || v > 100000) return { ok:false, error:'Amount must be between 1 and 100000.' };
+    user.bank = user.bank || { balance:0, pin:'', transactions:[] };
+    if ((user.bank.balance||0) < v) return { ok:false, error:'Not enough bank balance.' };
+    target.bank = target.bank || { balance:0, pin:'', transactions:[] };
+    user.bank.balance -= v;
+    target.bank.balance = (target.bank.balance||0) + v;
+    user.bank.transactions = user.bank.transactions || [];
+    target.bank.transactions = target.bank.transactions || [];
+    user.bank.transactions.unshift({ type:'transfer-out', amount:v, to:target.username, at:Date.now() });
+    target.bank.transactions.unshift({ type:'transfer-in', amount:v, from:user.username, at:Date.now() });
+    user.bank.transactions = user.bank.transactions.slice(0,100);
+    target.bank.transactions = target.bank.transactions.slice(0,100);
+    this.save();
+    return { ok:true, bank:user.bank };
+  }
+
+  bankSetPin(userId, pin) {
+    const user = this.getUser(userId);
+    if (!user) return { ok:false, error:'User not found.' };
+    user.bank = user.bank || { balance:0, pin:'', transactions:[] };
+    user.bank.pin = String(pin||'').replace(/\D/g,'').slice(0,6);
+    this.save();
+    return { ok:true, bank:user.bank };
+  }
 
   plusFor(userId) {
     const user = this.getUser(userId);

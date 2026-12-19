@@ -29,6 +29,7 @@ export async function renderMarket(root) {
         <a class="btn subtle" href="#/wallet">${icon('card',16)} Wallet</a>
         <a class="btn ghost" href="#/calls">${icon('users',16)} Calls</a>
         <a class="btn ghost" href="#/plus">${icon('star',16)} Plus</a>
+        <a class="btn ghost" href="#/bank">${icon('bank',16)} Bank</a>
       </div>
     </div>
     <div class="card" style="margin-bottom:14px">

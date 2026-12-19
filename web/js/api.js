@@ -290,6 +290,21 @@ class Api {
     return data;
   }
 
+  // Switch to another account by username/email + password, keeping server connected.
+  async switchAccount(login, password) {
+    if (this.mode === 'offline' || !this.base) throw new ApiError('Connect to a server to switch accounts.');
+    const data = await this.request('/api/auth/login', { method:'POST', body:{ login, password } });
+    this.setToken(data.token);
+    this.mode = 'online';
+    return data;
+  }
+
+  async bank() { if (this.mode==='offline') { const d=this.local.data||{}; return { ok:true, bank:d.bank||{ balance:0, transactions:[] }, coins:d.coins||0, forgePoints:d.forgePoints||0, walletCards:d.walletCards||[] }; } return this.request('/api/bank'); }
+  async bankDeposit(amount) { if (this.mode==='offline') { const d=this.local.data; d.bank=d.bank||{balance:0,transactions:[]}; const v=Math.max(0,Math.floor(Number(amount)||0)); d.bank.balance+=v; d.bank.transactions.unshift({type:'deposit',amount:v,at:Date.now()}); this.local.save(); return {ok:true,bank:d.bank}; } return this.request('/api/bank/deposit', { method:'POST', body:{ amount } }); }
+  async bankWithdraw(amount) { if (this.mode==='offline') { const d=this.local.data; d.bank=d.bank||{balance:0,transactions:[]}; const v=Math.max(0,Math.floor(Number(amount)||0)); if((d.bank.balance||0)<v) throw new ApiError('Not enough bank balance.'); d.bank.balance-=v; d.bank.transactions.unshift({type:'withdraw',amount:v,at:Date.now()}); this.local.save(); return {ok:true,bank:d.bank}; } return this.request('/api/bank/withdraw', { method:'POST', body:{ amount } }); }
+  async bankTransfer(toLogin, amount) { if (this.mode==='offline') throw new ApiError('Connect to a server to transfer.'); return this.request('/api/bank/transfer', { method:'POST', body:{ toLogin, amount } }); }
+  async bankSetPin(pin) { if (this.mode==='offline') { const d=this.local.data; d.bank=d.bank||{balance:0,transactions:[]}; d.bank.pin=String(pin||'').replace(/\D/g,'').slice(0,6); this.local.save(); return {ok:true,bank:d.bank}; } return this.request('/api/bank/pin', { method:'POST', body:{ pin } }); }
+
   async me() {
     if (this.mode === 'offline') {
       if (!this.local.exists()) throw new ApiError('No offline profile yet.');

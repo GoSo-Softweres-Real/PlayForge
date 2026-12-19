@@ -45,6 +45,7 @@ import { renderStudio } from './views/studio.js';
 import { renderCalls } from './views/calls.js';
 import { renderPlus } from './views/plus.js';
 import { renderMarket } from './views/market.js';
+import { renderBank } from './views/bank.js';
 import { renderAuth } from './views/auth.js';
 import { sound } from './sound.js';
 
@@ -59,6 +60,7 @@ const NAV = [
   { id: 'calls', label: 'Calls', href: '/calls', icon: 'users' },
   { id: 'plus', label: 'Plus', href: '/plus', icon: 'star' },
   { id: 'market', label: 'Market', href: '/market', icon: 'card' },
+  { id: 'bank', label: 'Bank', href: '/bank', icon: 'bank' },
   { id: 'profile', label: 'Profile', href: '/me', icon: 'user' },
   { id: 'settings', label: 'Settings', href: '/settings', icon: 'settings' }
 ];
@@ -311,6 +313,9 @@ async function renderRoute(route) {
         break;
       case 'market':
         result = await renderMarket(view, route);
+        break;
+      case 'bank':
+        result = await renderBank(view, route);
         break;
       case 'studio':
         result = await renderStudio(view, route);

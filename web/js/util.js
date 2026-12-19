@@ -19,6 +19,7 @@ const ICONS = {
   arrowRight: '<path d="M4 12h16M14 6l6 6-6 6"/>',
   play: '<path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor" stroke="none"/>',
   bolt: '<path d="M13.5 2 5 13.2h5.4L9.8 22l8.9-11.6h-5.6L13.5 2Z" fill="currentColor" stroke="none"/>',
+  bank: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/><circle cx="17" cy="15" r="1.2" fill="currentColor" stroke="none"/>',
   coin: '<circle cx="12" cy="12" r="8.4"/><path d="M14.5 8.7c-.6-.7-1.5-1-2.6-1-1.7 0-2.8.9-2.8 2.2 0 1.5 1.3 1.9 3 2.3 1.7.4 2.8.9 2.8 2.4 0 1.4-1.2 2.3-3 2.3-1.2 0-2.2-.4-2.9-1.2"/><path d="M12 6v12"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v2M14 20h2M18 18h3v3h-3z"/>',

@@ -253,6 +253,7 @@ export async function renderWallet(root) {
           <a class="btn ghost" href="#/calls">${icon('users',16)} Calls</a>
           <a class="btn ghost" href="#/plus">${icon('star',16)} Plus</a>
           <a class="btn ghost" href="#/market">${icon('card',16)} Market</a>
+          <a class="btn ghost" href="#/bank">${icon('bank',16)} Bank</a>
         </div>
       </div>
 
@@ -303,7 +304,9 @@ export async function renderWallet(root) {
                 <strong style="flex:1 1 120px">${esc(c.name||'Card')}</strong>
                 <span class="muted small">${esc(c.cardNumber||'')}</span>
                 <span class="badge ${c.activated?'green':'warm'}">${c.activated?'Activated':'Not active'}</span>
-                <button class="btn subtle tiny" data-activate-card-id="${esc(c.id)}">Activate</button>
+                ${w.activeCardId===c.id?'<span class="badge purple">In use</span>':''}
+                <button class="btn subtle tiny" data-switch-card-id="${esc(c.id)}">Switch Card</button>
+                <button class="btn ghost tiny" data-activate-card-id="${esc(c.id)}">Activate</button>
               </div>`).join('') || '<div class="muted small">No cards yet.</div>'}
             </div>
             <div style="margin-top:16px">
@@ -551,6 +554,11 @@ export async function renderWallet(root) {
       try { await api.activateWalletCard(); toast({ type:'success', message:'New credit card added/activated.' }); renderWallet(root); }
       catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
     });
+    root.querySelectorAll('[data-switch-card-id]').forEach((btn) => btn.addEventListener('click', async () => {
+      setButtonLoading(btn, true, 'Switching...');
+      try { await api.activateWalletCard(btn.dataset.switchCardId); toast({ type:'success', message:'Switched to this credit card.' }); renderWallet(root); }
+      catch (err) { notifyError(err); setButtonLoading(btn,false); }
+    }));
     root.querySelectorAll('[data-activate-card-id]').forEach((btn) => btn.addEventListener('click', async () => {
       setButtonLoading(btn, true, 'Activating...');
       try { await api.activateWalletCard(btn.dataset.activateCardId); toast({ type:'success', message:'Credit card activated.' }); renderWallet(root); }

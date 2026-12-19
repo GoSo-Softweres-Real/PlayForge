@@ -588,6 +588,33 @@ function createApi({ store, realtime, config }) {
     res.json(result);
   });
 
+  // ---------- PlayForge Bank ----------
+  router.get('/bank', authUser, (req, res) => {
+    const data = store.bankFor(req.user.id);
+    if (!data) return res.status(404).json({ error: 'User not found.' });
+    res.json(data);
+  });
+  router.post('/bank/deposit', authUser, (req, res) => {
+    const result = store.bankDeposit(req.user.id, req.body?.amount);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, user: publicUser(store.getUser(req.user.id), { self:true, online: realtime?.isOnline(req.user.id) }) });
+  });
+  router.post('/bank/withdraw', authUser, (req, res) => {
+    const result = store.bankWithdraw(req.user.id, req.body?.amount);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json({ ...result, user: publicUser(store.getUser(req.user.id), { self:true, online: realtime?.isOnline(req.user.id) }) });
+  });
+  router.post('/bank/transfer', authUser, (req, res) => {
+    const result = store.bankTransfer(req.user.id, req.body?.toLogin, req.body?.amount);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+  router.post('/bank/pin', authUser, (req, res) => {
+    const result = store.bankSetPin(req.user.id, req.body?.pin);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+
   // ---------- PlayForge Plus ----------
   router.get('/plus', authUser, (req, res) => {
     const data = store.plusFor(req.user.id);

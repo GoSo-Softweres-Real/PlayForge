@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { state } from '../state.js';
+import { state, setUser } from '../state.js';
 import { navigate } from '../router.js';
 import { icon, esc, copyText, avatarHtml, fmt } from '../util.js';
 import { toast, confirmModal, notifyError, setButtonLoading, emptyState, promptModal, showModal } from '../ui.js';
@@ -305,6 +305,24 @@ export async function renderSettings(root) {
   root.querySelector('[data-profile]').addEventListener('click', () => navigate('/me'));
   root.querySelector('[data-profile-qr]').addEventListener('click', () => openProfileQr());
   root.querySelector('[data-connect]').addEventListener('click', connectServerPrompt);
+  root.querySelector('[data-switch-account]')?.addEventListener('click', () => {
+    const panel = root.querySelector('#switch-account-panel');
+    if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  });
+  root.querySelector('#switch-account-confirm')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const login = root.querySelector('#switch-login')?.value.trim();
+    const password = root.querySelector('#switch-password')?.value || '';
+    if (!login || !password) return notifyError(new Error('Enter username/email and password.'));
+    setButtonLoading(btn, true, 'Switching...');
+    try {
+      const data = await api.switchAccount(login, password);
+      if (data.user) setUser(data.user);
+      toast({ type: 'success', message: 'Switched account. Refreshing...' });
+      navigate('/settings', { replace: true });
+      setTimeout(() => location.reload(), 350);
+    } catch (err) { notifyError(err); setButtonLoading(btn, false); }
+  });
   root.querySelector('[data-signout]').addEventListener('click', signOut);
   root.querySelector('[data-server-qr]').addEventListener('click', openServerQr);
   root.querySelector('[data-recheck]').addEventListener('click', async () => {

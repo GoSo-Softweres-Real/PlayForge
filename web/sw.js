@@ -2,7 +2,7 @@
  * Provides installability and resilient offline loading for the arcade shell.
  * API and Socket.IO requests always go to the network.
  */
-const VERSION = 'playforge-v2.0.0';
+const VERSION = 'playforge-v2.1.0';
 const SHELL_CACHE = VERSION + '-shell';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
