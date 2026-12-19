@@ -17,7 +17,21 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
-  <div id="pf-outage" style="position:fixed;inset:0;z-index:999999;display:grid;place-items:center;background:#070812;color:#f3f4f6;font-family:Arial,sans-serif;padding:24px"><div style="max-width:720px;width:100%;background:#12182b;border:1px solid #334155;border-radius:20px;padding:32px;text-align:center"><div style="font-size:56px;margin-bottom:10px">⚠️</div><h1 style="margin:0 0 10px;font-size:34px">PlayForge is temporarily shut down</h1><p style="color:#cbd5e1;line-height:1.7;margin:0 0 16px">We are experiencing an outage. PlayForge services are currently unavailable. Please try again later.</p><div style="display:inline-block;padding:8px 14px;border-radius:999px;background:#7f1d1d;color:#fecaca;font-weight:700">OUTAGE / SHUTDOWN</div><p style="margin-top:16px;color:#94a3b8;font-size:13px">PlayForge by GoSo Softweres</p></div></div>
+  <div id="pf-outage" style="position:fixed;inset:0;z-index:999999;display:grid;place-items:center;background:radial-gradient(1200px 600px at 50% -10%,#2a124a 0%,#070812 45%,#04050d 100%);color:#f3f4f6;font-family:Arial,sans-serif;padding:24px">
+  <div style="max-width:760px;width:100%;background:rgba(18,24,43,.96);border:1px solid #3f3f67;border-radius:24px;padding:36px;text-align:center;box-shadow:0 20px 80px rgba(0,0,0,.45)">
+    <div style="width:84px;height:84px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.35);font-size:42px">⚠️</div>
+    <div style="display:inline-block;padding:7px 12px;border-radius:999px;background:#7f1d1d;color:#fecaca;font-weight:800;letter-spacing:.04em;font-size:12px;margin-bottom:14px">OUTAGE / SHUTDOWN</div>
+    <h1 style="margin:0 0 12px;font-size:clamp(28px,5vw,44px);line-height:1.1">PlayForge is temporarily shut down</h1>
+    <p style="color:#cbd5e1;line-height:1.8;margin:0 auto 18px;max-width:560px">We’re experiencing an outage. PlayForge services are unavailable right now. Please try again later.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:18px 0;text-align:left">
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;padding:12px 14px"><div style="color:#94a3b8;font-size:12px">Status</div><div style="color:#fca5a5;font-weight:700;margin-top:4px">Offline</div></div>
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;padding:12px 14px"><div style="color:#94a3b8;font-size:12px">Affected</div><div style="font-weight:700;margin-top:4px">All PlayForge services</div></div>
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;padding:12px 14px"><div style="color:#94a3b8;font-size:12px">Company</div><div style="font-weight:700;margin-top:4px">GoSo Softweres</div></div>
+    </div>
+    <button onclick="location.reload()" style="padding:12px 18px;border-radius:12px;border:1px solid #7c3aed;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer">Try again</button>
+    <p style="margin-top:16px;color:#94a3b8;font-size:13px">If this keeps happening, check back soon.</p>
+  </div>
+</div>
   <div class="bg-layer" aria-hidden="true">
     <span class="orb orb-a"></span>
     <span class="orb orb-b"></span>
