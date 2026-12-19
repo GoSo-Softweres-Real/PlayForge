@@ -59,7 +59,7 @@ const NAV = [
   { id: 'clubs', label: 'Clubs', href: '/clubs', icon: 'users' },
   { id: 'calls', label: 'Calls', href: '/calls', icon: 'users' },
   { id: 'plus', label: 'Plus', href: '/plus', icon: 'star' },
-  { id: 'market', label: 'Market', href: '/market', icon: 'card' },
+  { id: 'market', label: 'USB Market', href: '/market', icon: 'card' },
   { id: 'bank', label: 'Bank', href: '/bank', icon: 'bank' },
   { id: 'profile', label: 'Profile', href: '/me', icon: 'user' },
   { id: 'settings', label: 'Settings', href: '/settings', icon: 'settings' }

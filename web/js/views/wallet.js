@@ -12,14 +12,14 @@ function makeCardQr(name){ return 'https://goso-softweres-real.github.io/PlayFor
 function showUpdateScreen(name, onDone){
   let secs=45; let timer=null;
   const modal = showModal({
-    title:'New PlayForge Credit Card Software Update',
+    title:'New PlayForge USB Card Software Update',
     subtitle:'Scanning card (front/back) and updating software...',
     content:'<div style="display:grid;gap:12px"><div class="card" style="padding:14px"><strong id="upd-status">Preparing update...</strong><div class="muted small" id="upd-sub" style="margin-top:6px">Do not close. Updating card QR and software.</div></div><div style="height:14px;background:#1a2035;border-radius:999px;overflow:hidden;border:1px solid var(--line)"><div id="upd-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#8b5cf6,#22d3ee)"></div></div><div class="row" style="justify-content:space-between"><span class="muted small">Time left</span><strong id="upd-time">45s</strong></div><div class="muted small">Updates: QR code, card profile, wallet sync, security check.</div></div>',
     onClose: ()=>{ if(timer) clearInterval(timer); }
   });
   const q = (id)=> (modal.el && modal.el.querySelector('#'+id)) || document.getElementById(id);
   const bar=q('upd-bar'), time=q('upd-time'), status=q('upd-status'), sub=q('upd-sub');
-  const steps=[[0,'Preparing update...','Checking credit card software'],[10,'Downloading update...','Updating QR code data'],[20,'Installing...','Applying card security update'],[35,'Finalizing...','Syncing card with server'],[44,'Complete!','Card updated successfully']];
+  const steps=[[0,'Preparing update...','Checking USB card software'],[10,'Downloading update...','Updating QR code data'],[20,'Installing...','Applying card security update'],[35,'Finalizing...','Syncing card with server'],[44,'Complete!','Card updated successfully']];
   timer=setInterval(()=>{
     secs--; const pct=Math.min(100, Math.round(((45-secs)/45)*100));
     if(bar) bar.style.width=pct+'%'; if(time) time.textContent=secs+'s';
@@ -174,12 +174,12 @@ function printWalletCreditCard(name, w={}, design='') {
     @media print{.tools{display:none}.sheet{padding:0;gap:0}.card{width:101.2mm;height:63.8mm;box-shadow:none;border-radius:0;margin:0;page-break-after:always}@page{size:A6 landscape;margin:0}}
   </style></head><body>
   <div class="tools">
-    <strong>PlayForge Credit Wallet Card — Print Preview</strong><span style="color:#16a34a;font-weight:700;margin-left:8px">This Is Tracked</span>
+    <strong>PlayForge Credit Wallet Card — Print Preview</strong><span style="color:#16a34a;font-weight:700;margin-left:8px">USB TRACKED</span>
     <button onclick="window.print()">Print (front + back)</button>
   </div>
   <div class="sheet">
-    <div class="card"><img src="${frontImg}" alt="PlayForge Credit Card Front"></div>
-    <div class="card"><img src="${backImg}" alt="PlayForge Credit Card Back"></div>
+    <div class="card"><img src="${frontImg}" alt="PlayForge USB Card Front"></div>
+    <div class="card"><img src="${backImg}" alt="PlayForge USB Card Back"></div>
   </div>
   <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},450);});</script></body></html>`;
   win.document.open(); win.document.write(html); win.document.close();
@@ -222,7 +222,7 @@ async function notifyLostCard() {
     let perm = Notification.permission;
     if (perm === 'default') perm = await Notification.requestPermission();
     if (perm === 'granted') {
-      new Notification('PlayForge Tracker Alert', { body: 'ur credit card is lost', icon: 'assets/icon-192.png', tag: 'playforge-card-lost' });
+      new Notification('PlayForge Tracker Alert', { body: 'ur USB card is lost', icon: 'assets/icon-192.png', tag: 'playforge-card-lost' });
     }
   } catch {}
 }
@@ -293,35 +293,35 @@ export async function renderWallet(root) {
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px;align-items:start">
           <div>
             <div style="aspect-ratio:1.586/1;max-width:460px;border-radius:22px;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);border:1px solid #5b4b8a;background:#111">
-              <img src="assets/playforge-wallet-card-front.svg" alt="PlayForge Credit Card Front" style="width:100%;height:100%;object-fit:cover;display:block" />
+              <img src="assets/playforge-wallet-card-front.svg" alt="PlayForge USB Card Front" style="width:100%;height:100%;object-fit:cover;display:block" />
             </div>
             <div style="margin-top:10px;max-width:460px;border-radius:22px;overflow:hidden;border:1px solid #334155;box-shadow:0 12px 30px rgba(0,0,0,.25)">
-              <img src="assets/playforge-wallet-card-back.svg" alt="PlayForge Credit Card Back" style="width:100%;display:block" />
+              <img src="assets/playforge-wallet-card-back.svg" alt="PlayForge USB Card Back" style="width:100%;display:block" />
             </div>
           </div>
           <div>
-            <label class="muted small">Card name</label>
+            <label class="muted small">USB card name</label>
             <div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">
               <input id="card-name-input" class="input" value="${esc((w.cardProfile&&w.cardProfile.name)||state.user?.username||'NeonFox')}" style="flex:1;min-width:min(180px,100%)" />
               <button class="btn subtle" id="save-card-name">Save</button>
             </div>
             <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
-              <button class="btn ghost" id="print-wallet-credit-card">Print/Edit Credit Card</button>
+              <button class="btn ghost" id="print-wallet-credit-card">Print/Edit USB Card</button>
               <button class="btn ghost" id="show-wallet-card-qr">Wallet QR</button>
-              <button class="btn primary" id="activate-wallet-card">Activate Card</button>
-              <button class="btn subtle" id="add-wallet-card">Add New Card (${(w.walletCards||[]).length}/10)</button>
+              <button class="btn primary" id="activate-wallet-card">Activate USB Card</button>
+              <button class="btn subtle" id="add-wallet-card">Add New USB Card (${(w.walletCards||[]).length}/10)</button>
             </div>
             <div class="muted small" style="margin-top:8px">Status: ${w.cardProfile?.activated ? '<span style="color:#86efac">Active</span>' : '<span style="color:#fcd34d">Not activated</span>'} ${w.cardProfile?.cardNumber ? `• ${esc(w.cardProfile.cardNumber)}` : ''} • Cards: ${(w.walletCards||[]).length}/10</div>
             <div style="margin-top:12px;display:grid;gap:8px">
-              <div class="muted small">Your Credit Cards (${(w.walletCards||[]).length}/10) — This Is Tracked</div>
+              <div class="muted small">Your USB Cards (${(w.walletCards||[]).length}/10) — USB TRACKED</div>
               ${(w.walletCards||[]).map(c => `<div class="row" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;align-items:center;flex-wrap:wrap">
                 <strong style="flex:1 1 120px">${esc(c.name||'Card')}</strong>
                 <span class="muted small">${esc(c.walletId||c.cardNumber||'')}</span>
                 <span class="badge ${(c.status==='LOST'||c.status==='STOLEN'||c.status==='DEACTIVATED')?'warm':'green'}">${esc(c.status || (c.activated?'ACTIVE':'LOCKED'))}</span>
                 ${w.activeCardId===c.id?'<span class="badge purple">In use</span>':''}
-                <button class="btn subtle tiny" data-switch-card-id="${esc(c.id)}">Switch Card</button>
+                <button class="btn subtle tiny" data-switch-card-id="${esc(c.id)}">Switch USB Card</button>
                 <button class="btn ghost tiny" data-activate-card-id="${esc(c.id)}">Activate</button>
-              </div>`).join('') || '<div class="muted small">No cards yet.</div>'}
+              </div>`).join('') || '<div class="muted small">No USB cards yet.</div>'}
             </div>
             <div style="margin-top:16px">
               <div class="muted small" style="margin-bottom:8px">Add to wallet</div>
@@ -336,9 +336,9 @@ export async function renderWallet(root) {
       </div>
 
       <div class="card" style="margin-bottom:14px">
-        <div class="section-head"><h2>${icon('card',16)} Wallet Credit Card Store</h2></div>
-        <p class="muted small" style="margin-top:6px">Choose a color credit card or a limited edition card. Select it, then print/edit.</p>
-        <h3 style="margin:14px 0 8px;font-size:15px">Color Credit Cards</h3>
+        <div class="section-head"><h2>${icon('card',16)} Wallet USB Card Store</h2></div>
+        <p class="muted small" style="margin-top:6px">Choose a color USB card or a limited edition card. Select it, then print/edit.</p>
+        <h3 style="margin:14px 0 8px;font-size:15px">Color USB Cards</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
           ${[
             {id:'default',name:'Neon Purple',color:'#7c3aed'},
@@ -349,14 +349,14 @@ export async function renderWallet(root) {
           ].map(c=>`<div class="card" style="padding:12px;border:1px solid var(--line)">
             <div style="height:92px;border-radius:12px;background:linear-gradient(135deg,${c.color},#0b1220);border:1px solid rgba(255,255,255,.08);display:flex;align-items:end;padding:10px;font-weight:800;font-size:12px">PlayForge</div>
             <strong style="display:block;margin-top:10px">${esc(c.name)}</strong>
-            <div class="muted small">Color credit card</div>
-            <div class="small" style="margin-top:6px;color:#86efac;font-weight:700">This Is Tracked</div>
+            <div class="muted small">Color USB card</div>
+            <div class="small" style="margin-top:6px;color:#86efac;font-weight:700">USB TRACKED</div>
             <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
               <button class="btn subtle tiny" data-card-design="${c.id}" data-card-name="NeonFox">Select & Print</button>
             </div>
           </div>`).join('')}
         </div>
-        <h3 style="margin:18px 0 8px;font-size:15px">Limited Edition Credit Cards</h3>
+        <h3 style="margin:18px 0 8px;font-size:15px">Limited Edition USB Cards</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
           ${[
             {id:'rozarioelijah',name:'RozarioElijah Limited',holder:'RozarioElijah',color:'#f59e0b',tag:'LIMITED EDITION'},
@@ -368,7 +368,7 @@ export async function renderWallet(root) {
             </div>
             <strong style="display:block;margin-top:10px">${esc(c.name)}</strong>
             <div class="muted small">Holder: ${esc(c.holder)}</div>
-            <div class="small" style="margin-top:6px;color:#86efac;font-weight:700">This Is Tracked</div>
+            <div class="small" style="margin-top:6px;color:#86efac;font-weight:700">USB TRACKED</div>
             <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
               <button class="btn primary tiny" data-card-design="${c.id}" data-card-name="${esc(c.holder)}">Select & Print</button>
             </div>
@@ -406,7 +406,7 @@ export async function renderWallet(root) {
                 <button class="btn subtle tiny" data-card-qr="${esc(c.id)}">QR</button>
                 <button class="btn ghost tiny" data-card-print="${esc(c.id)}">Print</button>
               </div>
-            </div>`).join('') : '<p class="muted small">No cards yet. Buy your first PlayForge Card.</p>'}
+            </div>`).join('') : '<p class="muted small">No USB cards yet. Buy your first PlayForge Card.</p>'}
           </div>
         </div>
         <div class="card">
@@ -418,10 +418,10 @@ export async function renderWallet(root) {
       </div>
 
       <div class="card" style="margin-top:14px" id="card-tracker-section">
-        <div class="section-head"><h2>${icon('location',16)} Credit Card Tracker</h2></div>
-        <p class="muted small" style="margin-top:6px">Auto-tracks your PlayForge credit card. If lost/stolen is detected, you get a system notification + alert sound.</p>
+        <div class="section-head"><h2>${icon('location',16)} USB Card Tracker</h2></div>
+        <p class="muted small" style="margin-top:6px">Auto-tracks your PlayForge USB card. If lost/stolen is detected, you get a system notification + alert sound.</p>
         <div id="tracker-alert" style="display:none;margin-top:12px;padding:14px;border-radius:14px;border:1px solid #ef4444;background:rgba(239,68,68,.12);color:#fecaca">
-          <strong>⚠️ Tracker Alert: ur credit card is lost</strong>
+          <strong>⚠️ Tracker Alert: ur USB card is lost</strong>
           <div class="muted small" style="margin-top:6px;color:#fecaca">Auto-detected by PlayForge tracker.</div>
         </div>
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px">
@@ -447,7 +447,7 @@ export async function renderWallet(root) {
 <div id="tracker-cards" style="display:grid;gap:8px;margin-top:10px"></div>
           </div>
           <div style="position:relative">
-            <iframe id="tracker-map" title="Credit Card Tracker Map" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;background:#0b1020" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
+            <iframe id="tracker-map" title="USB Card Tracker Map" style="width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;background:#0b1020" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.140%2C51.495%2C-0.10%2C51.515&layer=mapnik&marker=51.505%2C-0.12"></iframe>
             <div id="tracker-map-marker" style="position:absolute;left:50%;top:52%;transform:translate(-50%,-100%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2">
               <div style="position:relative">
                 <div style="width:46px;height:46px;border-radius:50%;background:#16a34a;border:3px solid #dcfce7;display:grid;place-items:center;font-size:22px;box-shadow:0 8px 20px rgba(0,0,0,.35)">💳</div>
@@ -459,14 +459,14 @@ export async function renderWallet(root) {
                 <div id="tracker-map-time" style="font-size:11px;color:#86efac;margin-top:2px">Time: --</div>
               </div>
             </div>
-            <div class="muted small" style="margin-top:6px">Map shows last known/card location (OpenStreetMap). Green pin = credit card location.</div>
+            <div class="muted small" style="margin-top:6px">Map shows last known/USB card location (OpenStreetMap). Green pin = USB USB card location.</div>
           </div>
         </div>
       </div>
 
       <div class="card" style="margin-top:14px" id="card-software-section">
-        <div class="section-head"><h2>${icon('refresh',16)} Credit Card Software Update</h2></div>
-        <p class="muted small" style="margin-top:6px">Scan your credit card (front/back) or check for updates. Updates install in 45 seconds and refresh your card QR/software.</p>
+        <div class="section-head"><h2>${icon('refresh',16)} USB Card Software Update</h2></div>
+        <p class="muted small" style="margin-top:6px">Scan your USB card (front/back) or check for updates. Updates install in 45 seconds and refresh your card QR/software.</p>
         <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
           <button class="btn primary" id="card-scan-update">${icon('qr',16)} Scan Card & Update</button>
           <button class="btn ghost" id="card-check-update">${icon('refresh',16)} New Software Update</button>
@@ -476,7 +476,7 @@ export async function renderWallet(root) {
 
       <div class="card" style="margin-top:14px" id="receipt-section">
         <div class="section-head"><h2>${icon('receipt',16)} Purchase receipt</h2></div>
-        <p class="muted small" style="margin-top:6px">Buy a card or scan a credit card to see what you bought and how much you spent. Print a receipt anytime.</p>
+        <p class="muted small" style="margin-top:6px">Buy a card or scan a USB card to see what you bought and how much you spent. Print a receipt anytime.</p>
         <div id="receipt-box" style="margin-top:12px"><div class="muted small">No purchase yet.</div></div>
         <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
           <button class="btn ghost" id="print-receipt">${icon('print',16)} Print receipt</button>
@@ -504,8 +504,8 @@ export async function renderWallet(root) {
     const cardName = () => (root.querySelector('#card-name-input')?.value?.trim() || (w.cardProfile&&w.cardProfile.name) || state.user?.username || 'NeonFox');
     const refreshSw = () => { const sw=loadCardSw(); const el=root.querySelector('#card-sw-status'); if(el) el.innerHTML = 'Version: <strong>'+esc(sw.version||'1.0.0')+'</strong> • Last update: '+(sw.lastUpdate?esc(new Date(sw.lastUpdate).toLocaleString()):'never')+' • QR: <span style="word-break:break-all">'+esc(sw.qr||'')+'</span>'; };
     refreshSw();
-    root.querySelector('#card-check-update')?.addEventListener('click', ()=>{ showUpdateScreen(cardName(), ()=>{ refreshSw(); toast({type:'success',message:'Credit card software updated!'}); renderWallet(root); }); });
-    root.querySelector('#card-scan-update')?.addEventListener('click', ()=>{ openScannerModal({ title:'Scan Credit Card (Front/Back)', onResult:(raw)=>{ const p=parseQrPayload(raw); toast({type:'info',message:'Card scanned. Starting update...'}); showUpdateScreen(cardName(), ()=>{ refreshSw(); toast({type:'success',message:'Card updated from scan (45s complete).'}); renderWallet(root); }); } }); });
+    root.querySelector('#card-check-update')?.addEventListener('click', ()=>{ showUpdateScreen(cardName(), ()=>{ refreshSw(); toast({type:'success',message:'USB card software updated!'}); renderWallet(root); }); });
+    root.querySelector('#card-scan-update')?.addEventListener('click', ()=>{ openScannerModal({ title:'Scan USB Card (Front/Back)', onResult:(raw)=>{ const p=parseQrPayload(raw); toast({type:'info',message:'Card scanned. Starting update...'}); showUpdateScreen(cardName(), ()=>{ refreshSw(); toast({type:'success',message:'Card updated from scan (45s complete).'}); renderWallet(root); }); } }); });
 
 
     root.querySelector('#redeem-gift-btn').addEventListener('click', async (e) => {
@@ -533,7 +533,7 @@ export async function renderWallet(root) {
       setButtonLoading(e.currentTarget, true, 'Saving...');
       try {
         await api.setCardProfile(name);
-        toast({ type:'success', message:'Card name saved.' });
+        toast({ type:'success', message:'USB card name saved.' });
         renderWallet(root);
       } catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
     });
@@ -571,26 +571,26 @@ export async function renderWallet(root) {
     });
     root.querySelector('#activate-wallet-card')?.addEventListener('click', async (e) => {
       setButtonLoading(e.currentTarget, true, 'Activating...');
-      try { await api.activateWalletCard(); toast({ type:'success', message:'PlayForge Wallet Credit Card activated!' }); renderWallet(root); }
+      try { await api.activateWalletCard(); toast({ type:'success', message:'PlayForge Wallet USB Card activated!' }); renderWallet(root); }
       catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
     });
     root.querySelector('#add-wallet-card')?.addEventListener('click', async (e) => {
       setButtonLoading(e.currentTarget, true, 'Adding...');
-      try { await api.activateWalletCard(); toast({ type:'success', message:'New credit card added/activated.' }); renderWallet(root); }
+      try { await api.activateWalletCard(); toast({ type:'success', message:'New USB card added/activated.' }); renderWallet(root); }
       catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
     });
     root.querySelectorAll('[data-switch-card-id]').forEach((btn) => btn.addEventListener('click', async () => {
       setButtonLoading(btn, true, 'Switching...');
-      try { await api.activateWalletCard(btn.dataset.switchCardId); toast({ type:'success', message:'Switched to this credit card.' }); renderWallet(root); }
+      try { await api.activateWalletCard(btn.dataset.switchCardId); toast({ type:'success', message:'Switched to this USB card.' }); renderWallet(root); }
       catch (err) { notifyError(err); setButtonLoading(btn,false); }
     }));
     root.querySelectorAll('[data-activate-card-id]').forEach((btn) => btn.addEventListener('click', async () => {
       setButtonLoading(btn, true, 'Activating...');
-      try { await api.activateWalletCard(btn.dataset.activateCardId); toast({ type:'success', message:'Credit card activated.' }); renderWallet(root); }
+      try { await api.activateWalletCard(btn.dataset.activateCardId); toast({ type:'success', message:'USB card activated.' }); renderWallet(root); }
       catch (err) { notifyError(err); setButtonLoading(btn,false); }
     }));
     root.querySelector('#wallet-scan-card')?.addEventListener('click', () => {
-      openScannerModal({ title:'Scan PlayForge Credit Card', onResult:(raw)=>{
+      openScannerModal({ title:'Scan PlayForge USB Card', onResult:(raw)=>{
         const payload = parseQrPayload(raw);
         if(payload?.type==='gift'){ root.querySelector('#gift-code-input').value=payload.code; toast({type:'info',message:'Gift code scanned: '+payload.code}); return; }
         if(payload?.type==='card'){ receiptItems.push({ name:'Scanned card '+payload.cardId, amount:0, currency:'info' }); renderReceipt(); toast({type:'info',message:'Card scanned: '+payload.cardId}); return; }
@@ -658,7 +658,7 @@ export async function renderWallet(root) {
       if (card) printCard(card);
     }));
 
-    // Credit card tracker (automatic)
+    // USB card tracker (automatic)
     const trackerStateKey = 'pf_card_tracker_v1';
     const loadTracker = () => { try { return JSON.parse(localStorage.getItem(trackerStateKey)||'null') || { lost:false, stolen:false, lat:null, lon:null, at:null, lastAlertAt:0 }; } catch { return { lost:false, stolen:false, lat:null, lon:null, at:null, lastAlertAt:0 }; } };
     const saveTracker = (t) => localStorage.setItem(trackerStateKey, JSON.stringify(t));
@@ -671,21 +671,21 @@ export async function renderWallet(root) {
         <span style="font-size:20px">💳</span>
         <div style="flex:1;min-width:0"><strong style="display:block">${esc(c.name||'Card')}</strong><div class="muted small">${esc(c.cardNumber||'')} ${c.lastLocation ? '• tracked' : '• no location yet'}</div></div>
         <span class="badge ${(c.stolen||c.lost)?'warm':'green'}">${c.stolen?'STOLEN':(c.lost?'LOST':'TRACKED')}</span>
-      </div>`).join('') : '<div class="muted small">No lost or stolen cards. All cards safe.</div>';
+      </div>`).join('') : '<div class="muted small">No lost or stolen USB cards. All USB cards safe.</div>';
     };
     const applyTrackerUi = (t) => {
       const alert = root.querySelector('#tracker-alert');
       const status = root.querySelector('#tracker-status');
       if (alert) {
         alert.style.display = (t.lost || t.stolen) ? 'block' : 'none';
-        alert.innerHTML = '<strong>⚠️ Tracker Alert: ur credit card is ' + (t.stolen ? 'stolen' : 'lost') + '</strong><div class="muted small" style="margin-top:6px;color:#fecaca">Auto-detected by PlayForge tracker.</div>';
+        alert.innerHTML = '<strong>⚠️ Tracker Alert: ur USB card is ' + (t.stolen ? 'stolen' : 'lost') + '</strong><div class="muted small" style="margin-top:6px;color:#fecaca">Auto-detected by PlayForge tracker.</div>';
       }
       if (status) status.innerHTML = (t.lost || t.stolen) ? ('Status: <strong style="color:#f87171">' + (t.stolen?'STOLEN':'LOST') + '</strong> • Auto alert active') : 'Status: <strong style="color:#86efac">Safe</strong> • Auto-tracking active';
       if (t.lat != null && t.lon != null) setTrackerMap(t.lat, t.lon, t.accuracy);
       const msg = root.querySelector('#tracker-map-msg');
       const time = root.querySelector('#tracker-map-time');
       const when = t.at ? new Date(t.at).toLocaleString() : '--';
-      if (msg) msg.textContent = t.stolen ? 'ALERT: Card marked stolen' : (t.lost ? 'ALERT: Card marked lost' : (t.lat!=null ? 'Card located' : 'Waiting for location...'));
+      if (msg) msg.textContent = t.stolen ? 'ALERT: Card marked stolen' : (t.lost ? 'ALERT: Card marked lost' : (t.lat!=null ? 'USB card located' : 'Waiting for location...'));
       if (time) time.textContent = 'Time: ' + when;
       if (t.at) { const c = root.querySelector('#tracker-coords'); if (c && t.lat!=null) c.textContent = 'Last location: ' + Number(t.lat).toFixed(5) + ', ' + Number(t.lon).toFixed(5) + ' • ' + when; }
       renderTrackedCards();

@@ -23,20 +23,20 @@ export async function renderMarket(root) {
     <div class="page-head">
       <div>
         <h1 class="page-title">🛒 PlayForge Market</h1>
-        <p class="page-sub">A GoSo Softweres platform for PlayForge credit cards, colors, and limited editions.</p>
+        <p class="page-sub">A GoSo Softweres platform for PlayForge USB USB cards, colors, and limited editions.</p>
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <a class="btn subtle" href="#/wallet">${icon('card',16)} Wallet</a>
+        <a class="btn subtle" href="#/wallet">${icon('USB card',16)} Wallet</a>
         <a class="btn ghost" href="#/calls">${icon('users',16)} Calls</a>
         <a class="btn ghost" href="#/plus">${icon('star',16)} Plus</a>
         <a class="btn ghost" href="#/bank">${icon('bank',16)} Bank</a>
       </div>
     </div>
-    <div class="card" style="margin-bottom:14px">
-      <div class="section-head"><h2>${icon('card',16)} Color Credit Cards</h2></div>
-      <p class="muted small" style="margin-top:6px">All cards are tracked. Open Wallet to select/print.</p>
+    <div class="USB card" style="margin-bottom:14px">
+      <div class="section-head"><h2>${icon('USB card',16)} Color USB Cards</h2></div>
+      <p class="muted small" style="margin-top:6px">All USB cards are tracked. Open Wallet to select/print.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px">
-        ${colors.map(c=>`<div class="card" style="padding:12px;border:1px solid var(--line)">
+        ${colors.map(c=>`<div class="USB card" style="padding:12px;border:1px solid var(--line)">
           <div style="height:92px;border-radius:12px;background:linear-gradient(135deg,${c.color},#0b1220);border:1px solid rgba(255,255,255,.08);display:flex;align-items:end;padding:10px;font-weight:800;font-size:12px">PlayForge</div>
           <strong style="display:block;margin-top:10px">${esc(c.name)}</strong>
           <div class="small" style="margin-top:6px;color:#86efac;font-weight:700">This Is Tracked</div>
@@ -44,10 +44,10 @@ export async function renderMarket(root) {
         </div>`).join('')}
       </div>
     </div>
-    <div class="card">
-      <div class="section-head"><h2>${icon('star',16)} Limited Edition Credit Cards</h2></div>
+    <div class="USB card">
+      <div class="section-head"><h2>${icon('star',16)} Limited Edition USB Cards</h2></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px">
-        ${limited.map(c=>`<div class="card" style="padding:12px;border:1px solid #f59e0b55;box-shadow:0 0 0 1px rgba(245,158,11,.15)">
+        ${limited.map(c=>`<div class="USB card" style="padding:12px;border:1px solid #f59e0b55;box-shadow:0 0 0 1px rgba(245,158,11,.15)">
           <div style="height:92px;border-radius:12px;background:linear-gradient(135deg,${c.color},#3b0764 55%,#0b1220);border:1px solid rgba(245,158,11,.35);display:flex;flex-direction:column;justify-content:space-between;padding:10px">
             <span style="font-size:10px;letter-spacing:1px;color:#fde68a;font-weight:800">LIMITED EDITION</span>
             <span style="font-weight:900;font-size:12px">PlayForge</span>

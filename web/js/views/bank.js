@@ -26,7 +26,7 @@ export async function renderBank(root) {
           <div class="card" style="padding:12px 16px"><div class="muted small">Bank Balance</div><strong style="font-size:22px">${icon('coin',16)} ${fmt(b.balance||0)}</strong></div>
           <div class="card" style="padding:12px 16px"><div class="muted small">Wallet Coins</div><strong>${icon('coin',16)} ${fmt(data.coins||0)}</strong></div>
           <div class="card" style="padding:12px 16px"><div class="muted small">Forge Points</div><strong>${icon('star',16)} ${fmt(data.forgePoints||0)}</strong></div>
-          <div class="card" style="padding:12px 16px"><div class="muted small">Linked Cards</div><strong>${(data.walletCards||[]).length} / 10</strong></div>
+          <div class="card" style="padding:12px 16px"><div class="muted small">Linked USB Cards</div><strong>${(data.walletCards||[]).length} / 10</strong></div>
         </div>
       </div>
       <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
