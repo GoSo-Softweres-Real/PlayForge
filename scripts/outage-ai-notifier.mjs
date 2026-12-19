@@ -8,6 +8,10 @@ const OUTAGE_CONTACTS = process.env.OUTAGE_CONTACTS || 'scripts/outage-contacts.
 const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || '';
 const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN || '';
 const TWILIO_FROM = process.env.TWILIO_FROM || '';
+const TEAMS_WEBHOOK_URL = process.env.TEAMS_WEBHOOK_URL || '';
+const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
 
 const args = process.argv.slice(2);
 const getArg = (name, def='') => { const i=args.indexOf(name); return i>=0 ? (args[i+1] ?? def) : def; };
@@ -71,14 +75,59 @@ async function callByTwilio(toPhone) {
   return { ok:true, sid:data.sid };
 }
 
+async function sendTeams() {
+  if (!TEAMS_WEBHOOK_URL) { console.log('Teams webhook not configured.'); return { ok:false, skipped:true }; }
+  const payload = {
+    "@type": "MessageCard",
+    "@context": "https://schema.org/extensions",
+    "summary": `PlayForge Outage Alert - ${status}`,
+    "themeColor": "D13438",
+    "title": `PlayForge Outage Alert — ${status}`,
+    "sections": [{ "facts": [
+      { "name": "Status", "value": status },
+      { "name": "Reason", "value": reason },
+      { "name": "ETA", "value": eta },
+      { "name": "From", "value": "PlayForge Outage AI (GoSo Softweres)" }
+    ], "text": message }]
+  };
+  const res = await fetch(TEAMS_WEBHOOK_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const text = await res.text().catch(()=> '');
+  if (!res.ok) throw new Error(`Teams webhook failed (${res.status}): ${text.slice(0,300)}`);
+  console.log('Teams alert sent.');
+  return { ok:true };
+}
+
+async function sendDiscord() {
+  if (!DISCORD_WEBHOOK_URL) return { ok:false, skipped:true };
+  const res = await fetch(DISCORD_WEBHOOK_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ content: `**PlayForge Outage Alert — ${status}**\n${message}` }) });
+  if (!res.ok) throw new Error(`Discord webhook failed (${res.status})`);
+  console.log('Discord alert sent.');
+  return { ok:true };
+}
+
+async function sendTelegram() {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return { ok:false, skipped:true };
+  const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: `PlayForge Outage Alert — ${status}\n\n${message}` }) });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok || !data.ok) throw new Error(`Telegram failed: ${JSON.stringify(data).slice(0,300)}`);
+  console.log('Telegram alert sent.');
+  return { ok:true };
+}
+
 async function main() {
   console.log('PlayForge Outage AI (GoSo Softweres)');
   console.log('Message:', message);
-  if (!has('--no-voice')) await generateVoice();
+  if (!has('--no-voice')) {
+    try { await generateVoice(); } catch (e) { console.error('Voice error:', e.message || e); }
+  }
+  if (has('--teams') || TEAMS_WEBHOOK_URL) await sendTeams().catch(e=>console.error(e.message||e));
+  if (has('--discord') || DISCORD_WEBHOOK_URL) await sendDiscord().catch(e=>console.error(e.message||e));
+  if (has('--telegram') || TELEGRAM_BOT_TOKEN) await sendTelegram().catch(e=>console.error(e.message||e));
+
   const contacts = loadContacts();
   if (!contacts.length) {
-    console.log('No contacts found in', OUTAGE_CONTACTS);
-    console.log('Create it like: [{"name":"Person","email":"person@gmail.com","phone":"+15551234567"}]');
+    console.log('No email/phone contacts found in', OUTAGE_CONTACTS);
+    console.log('For Teams, set TEAMS_WEBHOOK_URL and run with --teams.');
     return;
   }
   for (const c of contacts) {
