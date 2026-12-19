@@ -34,7 +34,23 @@
     .row>*{min-width:0;max-width:100%}
     @media (max-width:700px){.wrap{padding:12px}.grid2{grid-template-columns:1fr}.credit-card{height:220px}.cc-number{font-size:20px}.cc-name{font-size:18px}}
     @media (max-width:420px){.credit-card{height:190px;padding:16px}.cc-number{font-size:16px;bottom:56px}.cc-name{font-size:16px;bottom:18px;left:16px} .cc-label{left:16px;bottom:44px}}
-  </style>
+  
+/* fit-any-screen-wallet */
+html{font-size:clamp(14px,.35vw + 12px,18px)}
+body{overflow-x:hidden}
+.wrap{max-width:min(1100px,100%);padding:clamp(12px,2vw,24px)}
+.grid,.grid2,.grid3,.row,.actions{min-width:0}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+input,select,button{max-width:100%;min-width:0}
+.row{flex-wrap:wrap}
+.card{overflow-wrap:break-word}
+.card-preview img,.card-preview svg{width:100%;height:auto;display:block}
+#tracker-map{min-height:clamp(220px,35vw,420px) !important}
+@media (max-width:700px){.actions button,.actions .btn,.actions a.btn{flex:1 1 140px}}
+@media (min-width:1800px){.wrap{max-width:1400px}}
+@media (min-width:2600px){html{font-size:22px}.wrap{max-width:1800px}}
+</style>
 </head>
 <body>
   <div class="wrap">

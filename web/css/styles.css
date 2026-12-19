@@ -1878,15 +1878,47 @@ select.input { appearance: none; cursor: pointer; }
 
 /* --- responsive safety (fit any screen) --- */
 html, body, .app-shell, .main, .view { max-width: 100%; }
-.view, .card, .modal-card, .page-head, .grid, .stats-strip, .hero, .room-shell { min-width: 0; }
-img, svg, video, canvas { max-width: 100%; height: auto; }
+html { font-size: clamp(14px, 0.35vw + 12px, 18px); }
+body { overflow-x: hidden; }
+.view, .card, .modal-card, .page-head, .grid, .stats-strip, .hero, .room-shell, .friends-grid, .profile-stats-grid, .detail-grid { min-width: 0; }
+img, svg, video, canvas, iframe { max-width: 100%; }
+img, svg, video { height: auto; }
+canvas { height: auto; }
+iframe { border: 0; }
 .row { flex-wrap: wrap; }
 .row > * { min-width: 0; max-width: 100%; }
 input, select, textarea, button { max-width: 100%; }
-input.input, select.input, textarea.input { width: 100%; }
+input.input, select.input, textarea.input { width: 100%; min-width: 0; }
 pre, code { white-space: pre-wrap; word-break: break-word; }
 table { display: block; overflow-x: auto; max-width: 100%; }
 .card { overflow-wrap: break-word; }
+.page-title { font-size: clamp(1.6rem, 3.2vw, 2.5rem); line-height: 1.1; }
+.page-sub { max-width: 70ch; }
+.game-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
+.stats-strip { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.search-game-grid, .challenge-grid, .friends-grid, .detail-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.modal-card { width: min(100%, 640px); max-height: calc(100dvh - 24px); overflow: auto; }
+.hero-art, .hero-copy { min-width: 0; }
+.topbar { gap: 10px; }
+.topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+.topbar-brand span { white-space: nowrap; }
+.wallet-card-svg, .card-preview svg, .card-preview img { max-width: 100%; height: auto; display: block; }
+#tracker-map { width: 100% !important; min-height: clamp(220px, 32vw, 420px) !important; }
+#tracker-map-marker { max-width: calc(100% - 20px); flex-wrap: wrap; }
+#tracker-map-marker > div:last-child { min-width: 0; max-width: 240px; }
+
+/* touch / console focus */
+button, a, input, select, textarea, [role="button"] { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .btn, .nav-link, .tab-link, .icon-btn, .menu-btn, input.input, select.input, textarea.input { min-height: 44px; }
+  .topbar-actions .icon-btn { width: 42px; height: 42px; }
+}
+
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; }
+  .room-shell, .detail-grid, .friends-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 760px) {
   .page-head { flex-direction: column; align-items: flex-start; }
   .page-head-actions { width: 100%; }
@@ -1894,13 +1926,51 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   .hero-copy { padding: 20px 16px; }
   .hero-actions { flex-wrap: wrap; }
   .hero-actions .btn { flex: 1 1 140px; }
-  .modal-card { width: min(100%, 640px); }
-  .friends-grid, .room-shell, .detail-grid, .profile-stats-grid { grid-template-columns: 1fr !important; }
+  .friends-grid, .room-shell, .detail-grid, .profile-stats-grid, .search-game-grid, .challenge-grid { grid-template-columns: 1fr !important; }
   .grid[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+  .players-bar { grid-template-columns: 1fr; }
+  .vs-badge { padding: 4px 0; }
+  .chat-card { height: min(300px, 45vh); }
+  .ttt-board { width: min(320px, 86vw); }
+  .c4-board { width: min(520px, 100%); }
+  .board-shell { padding: 10px; }
 }
 @media (max-width: 420px) {
   .view { padding: 14px 10px calc(88px + env(safe-area-inset-bottom)); }
   .card { padding: 14px; }
   .btn { padding: 10px 14px; }
-  .page-title { font-size: 28px; }
+  .page-title { font-size: 1.8rem; }
+  .hero h1 { font-size: 1.9rem; }
+  .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stat-tile { padding: 12px; }
+}
+
+/* very large screens / TV / console */
+@media (min-width: 1600px) {
+  .view { max-width: 1680px; margin-inline: auto; width: 100%; }
+  .game-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .hero-copy { padding: 38px; }
+}
+@media (min-width: 2200px) {
+  html { font-size: 20px; }
+  .app-shell { grid-template-columns: 300px minmax(0, 1fr); }
+  .view { max-width: 2000px; }
+}
+@media (min-width: 3200px) {
+  html { font-size: 24px; }
+  .view { max-width: 2600px; }
+}
+
+/* landscape phones / handheld consoles */
+@media (max-height: 540px) and (orientation: landscape) {
+  .topbar { height: 56px; }
+  .view { padding: 12px 14px; }
+  .hero-art { min-height: 180px; }
+  .modal-overlay { align-items: flex-start; }
+}
+
+/* safe areas */
+@supports (padding: max(0px)) {
+  .topbar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .sidebar { padding-left: max(16px, env(safe-area-inset-left)); }
 }
