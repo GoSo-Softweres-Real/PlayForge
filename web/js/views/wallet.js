@@ -226,14 +226,28 @@ async function notifyLostCard() {
     }
   } catch {}
 }
-function setTrackerMap(lat, lon) {
-  const d = 0.01;
-  const bbox = [lon-d, lat-d, lon+d, lat+d].map(n=>n.toFixed(6)).join('%2C');
-  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
-  const map = document.getElementById('tracker-map');
-  if (map) map.src = src;
+let _leafletMap=null,_leafletMarker=null,_leafletAccuracy=null,_watchId=null;
+function ensureTrackerMap() {
+  const el = document.getElementById('tracker-map');
+  if (!el || !window.L) return null;
+  if (!_leafletMap) {
+    _leafletMap = L.map(el, { zoomControl: true }).setView([51.505, -0.12], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(_leafletMap);
+    setTimeout(()=>{ try{ _leafletMap.invalidateSize(); }catch{} }, 60);
+  }
+  return _leafletMap;
+}
+function setTrackerMap(lat, lon, accuracy) {
+  const map = ensureTrackerMap();
   const coords = document.getElementById('tracker-coords');
-  if (coords) coords.textContent = 'Last location: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+  if (coords) coords.textContent = 'Last location: ' + Number(lat).toFixed(5) + ', ' + Number(lon).toFixed(5) + ' (updated ' + new Date().toLocaleTimeString() + ')';
+  if (!map || !window.L) return;
+  const pos = [Number(lat), Number(lon)];
+  const icon = L.divIcon({ className:'', html:'<div style="transform:translate(-50%,-100%);font-size:28px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))">💳</div><div style="width:14px;height:14px;background:#16a34a;border:3px solid #dcfce7;border-radius:50%;transform:translate(-50%,-8px);box-shadow:0 0 0 4px rgba(34,197,94,.18)"></div>', iconSize:[30,40], iconAnchor:[15,40] });
+  if (!_leafletMarker) _leafletMarker = L.marker(pos, { icon }).addTo(map); else { _leafletMarker.setLatLng(pos); _leafletMarker.setIcon(icon); }
+  if (accuracy) { const r = Math.max(20, Number(accuracy)||0); if(!_leafletAccuracy) _leafletAccuracy = L.circle(pos,{radius:r,color:'#22c55e',fillColor:'#22c55e',fillOpacity:0.12,weight:1}).addTo(map); else { _leafletAccuracy.setLatLng(pos); _leafletAccuracy.setRadius(r); } }
+  map.setView(pos, Math.max(map.getZoom()||13, 15));
+  setTimeout(()=>{ try{ map.invalidateSize(); }catch{} }, 80);
 }
 export async function renderWallet(root) {
   root.innerHTML = `<div class="page-head"><div><h1 class="page-title">PlayForge Wallet</h1><p class="page-sub">Forge Coins, Forge Points, gift codes, and cards.</p></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading wallet...</span></div></div>`;
@@ -662,7 +676,7 @@ export async function renderWallet(root) {
         alert.innerHTML = '<strong>⚠️ Tracker Alert: ur credit card is ' + (t.stolen ? 'stolen' : 'lost') + '</strong><div class="muted small" style="margin-top:6px;color:#fecaca">Auto-detected by PlayForge tracker.</div>';
       }
       if (status) status.innerHTML = (t.lost || t.stolen) ? ('Status: <strong style="color:#f87171">' + (t.stolen?'STOLEN':'LOST') + '</strong> • Auto alert active') : 'Status: <strong style="color:#86efac">Safe</strong> • Auto-tracking active';
-      if (t.lat != null && t.lon != null) setTrackerMap(t.lat, t.lon);
+      if (t.lat != null && t.lon != null) setTrackerMap(t.lat, t.lon, t.accuracy);
       const msg = root.querySelector('#tracker-map-msg');
       const time = root.querySelector('#tracker-map-time');
       const when = t.at ? new Date(t.at).toLocaleString() : '--';
@@ -687,21 +701,26 @@ export async function renderWallet(root) {
 
     const doLocate = async (silent=true) => {
       if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition(async (pos) => {
+      const onPos = async (pos) => {
         const prev = loadTracker();
         const next = { ...prev, lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy, at: Date.now() };
-        // auto-detect suspicious move when already marked lost -> stolen
+        // movement while lost can mark stolen (real device movement signal)
         if (prev.lat != null && prev.lon != null) {
           const dLat = Math.abs(next.lat - prev.lat);
           const dLon = Math.abs(next.lon - prev.lon);
           if ((dLat > 0.02 || dLon > 0.02) && prev.lost) next.stolen = true;
         }
         tracker = next; saveTracker(tracker); applyTrackerUi(tracker);
+        setTrackerMap(tracker.lat, tracker.lon, tracker.accuracy);
         try {
           const r = await api.trackCardPing({ lat: tracker.lat, lon: tracker.lon, accuracy: tracker.accuracy, deviceName: navigator.userAgent.includes('Android') ? 'Android' : (navigator.userAgent.includes('Windows') ? 'Windows' : 'Web'), lost: tracker.lost, stolen: tracker.stolen });
           if (r && r.cards) renderTrackedCards(r.cards);
         } catch {}
-      }, () => {}, { enableHighAccuracy: true, timeout: 10000 });
+      };
+      navigator.geolocation.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+      if (_watchId == null) {
+        try { _watchId = navigator.geolocation.watchPosition(onPos, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }); } catch {}
+      }
     };
 
     const syncTracking = async () => {
@@ -751,7 +770,7 @@ export async function renderWallet(root) {
     setTimeout(() => doLocate(true), 1000);
     syncTracking();
     const trackerAutoTimer = setInterval(() => { if (document.visibilityState !== 'hidden') { doLocate(true); syncTracking(); } }, 15000);
-    window.addEventListener('beforeunload', () => clearInterval(trackerAutoTimer), { once:true });
+    window.addEventListener('beforeunload', () => { clearInterval(trackerAutoTimer); try{ if(_watchId!=null && navigator.geolocation) navigator.geolocation.clearWatch(_watchId);}catch{} }, { once:true });
     if (tracker.lost || tracker.stolen) triggerLostAlert('startup');
 
   } catch (err) {
