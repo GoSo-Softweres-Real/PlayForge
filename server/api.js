@@ -591,6 +591,13 @@ function createApi({ store, realtime, config }) {
     res.json(result);
   });
 
+  // ---------- USB card tracker check-in (real location when check-in happens) ----------
+  router.post('/track/usb-checkin', (req, res) => {
+    const result = store.recordUsbCheckin(req.body || {});
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+
   // ---------- Credit card tracking ----------
   router.get('/wallet/tracking', authUser, (req, res) => {
     const data = store.getCardTracking(req.user.id);

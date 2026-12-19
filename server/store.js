@@ -861,6 +861,8 @@ class Store {
       c.statusHistory = Array.isArray(c.statusHistory) ? c.statusHistory : [{ status:c.status, at:Date.now(), note:'Status initialized' }];
       c.incidents = Array.isArray(c.incidents) ? c.incidents : [];
       c.locationEvents = Array.isArray(c.locationEvents) ? c.locationEvents : [];
+      c.usbTrackerId = c.usbTrackerId || ('USB-' + Math.random().toString(36).toUpperCase().slice(2,8));
+      c.usbSecret = c.usbSecret || Math.random().toString(36).slice(2,10);
       c.tracked = c.tracked !== false;
       return c;
     });
@@ -989,6 +991,30 @@ class Store {
     if (!r.ok) return r;
     // attach incident to latest history
     return { ok:true, incident, card:r.card, cards:r.cards, notification:r.card && (user.notifications||[])[0] || null };
+  }
+
+  recordUsbCheckin(payload={}) {
+    const trackerId = String(payload.trackerId||'').trim();
+    const secret = String(payload.secret||'').trim();
+    if(!trackerId) return { ok:false, error:'Missing trackerId.' };
+    for(const user of Object.values(this.data.users||{})){
+      this._ensureWalletCards(user);
+      const card = (user.walletCards||[]).find(c=>c.usbTrackerId===trackerId);
+      if(!card) continue;
+      if(secret && card.usbSecret && secret !== card.usbSecret) return { ok:false, error:'Invalid tracker secret.' };
+      const loc = (payload.lat!=null && payload.lon!=null) ? { lat:Number(payload.lat), lon:Number(payload.lon), accuracy: payload.accuracy!=null?Number(payload.accuracy):null } : null;
+      const event = { id:'usb_' + Math.random().toString(36).slice(2,10), type:'USB_CHECKIN', at:Date.now(), source:'USB_DEVICE_CHECKIN', lat:loc?.lat, lon:loc?.lon, accuracy:loc?.accuracy, label:String(payload.label||'USB check-in').slice(0,120), deviceName:String(payload.deviceName||'USB device').slice(0,60) };
+      card.locationEvents = Array.isArray(card.locationEvents)?card.locationEvents:[];
+      card.locationEvents.unshift(event);
+      card.locationEvents = card.locationEvents.slice(0,200);
+      if(loc) card.lastLocation = { lat:loc.lat, lon:loc.lon, accuracy:loc.accuracy, at:event.at, deviceName:'USB device' };
+      card.lastUsbCheckinAt = event.at;
+      this._pushSecurityEvent(user, { type:'usb_checkin', priority:'normal', cardId:card.id, walletId:card.walletId, status:card.status, note:'USB check-in recorded' });
+      this._pushNotification(user, { type:'tracking', priority:'normal', title:'PlayForge USB Tracker', message:(card.walletId||card.name)+' USB check-in recorded.', cardId:card.id });
+      this.save();
+      return { ok:true, cardId:card.id, walletId:card.walletId, status:card.status, event };
+    }
+    return { ok:false, error:'Tracker not found.' };
   }
 
   listNotifications(userId) {

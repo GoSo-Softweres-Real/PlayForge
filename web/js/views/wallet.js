@@ -439,6 +439,11 @@ export async function renderWallet(root) {
   <button class="btn subtle tiny" id="report-recovered-card">Mark Recovered</button>
 </div>
 <div class="muted small" style="margin-top:8px">Lost/stolen reports create a security event, block simulated card use, and save a map location event (user-reported/device-authorised). Paper cards do not broadcast GPS.</div>
+<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="btn subtle tiny" id="usb-checkin-btn">USB Check-in (real location)</button>
+  <span class="muted small" id="usb-tracker-id"></span>
+</div>
+<div class="muted small" style="margin-top:4px">USB tracker: when the USB/device checks in, PlayForge records the real device location at check-in time (not continuous GPS from paper).</div>
 <div id="tracker-cards" style="display:grid;gap:8px;margin-top:10px"></div>
           </div>
           <div style="position:relative">
@@ -761,6 +766,23 @@ export async function renderWallet(root) {
     root.querySelector('#report-lost-card')?.addEventListener('click', ()=>reportIncident('LOST'));
     root.querySelector('#report-stolen-card')?.addEventListener('click', ()=>reportIncident('STOLEN'));
     root.querySelector('#report-recovered-card')?.addEventListener('click', async ()=>{ try { await api.reportCardIncident({ kind:'RECOVERED' }); toast({type:'success',message:'Card marked recovered.'}); stopTrackerAlarm(); renderWallet(root);} catch(err){ notifyError(err);} });
+    const activeCard = (w.walletCards||[]).find(c=>c.id===w.activeCardId) || (w.walletCards||[])[0];
+    const usbIdEl = root.querySelector('#usb-tracker-id');
+    if (usbIdEl && activeCard) usbIdEl.textContent = 'USB Tracker ID: ' + (activeCard.usbTrackerId || 'n/a');
+    root.querySelector('#usb-checkin-btn')?.addEventListener('click', async () => {
+      try {
+        if (!activeCard?.usbTrackerId) throw new Error('No USB tracker ID on this card.');
+        let lat=null, lon=null, accuracy=null;
+        if (navigator.geolocation) {
+          const pos = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:10000}));
+          lat=pos.coords.latitude; lon=pos.coords.longitude; accuracy=pos.coords.accuracy;
+        }
+        await api.usbCheckin({ trackerId: activeCard.usbTrackerId, secret: activeCard.usbSecret, lat, lon, accuracy, label:'USB check-in', deviceName: navigator.userAgent.includes('Android')?'Android USB':'USB device' });
+        toast({ type:'success', message:'USB check-in recorded with real location.' });
+        if (lat!=null) setTrackerMap(lat,lon,accuracy);
+        renderWallet(root);
+      } catch (err) { notifyError(err); }
+    });
     root.querySelector('#tracker-enable-alerts')?.addEventListener('click', async () => {
       try { if ('Notification' in window) await Notification.requestPermission(); } catch {}
       try { playTrackerAlertSound(); } catch {}

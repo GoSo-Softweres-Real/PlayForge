@@ -581,6 +581,7 @@ class Api {
   async setCardStatus(cardId, status, note='') { if (this.mode==='offline') throw new ApiError('Sign in to a PlayForge server to update card status.'); return this.request('/api/wallet/card-status', { method:'POST', body:{ cardId, status, note } }); }
   async notifications() { if (this.mode==='offline') return { ok:true, notifications: [] }; return this.request('/api/notifications'); }
   async markNotificationRead(id) { if (this.mode==='offline') return { ok:true }; return this.request('/api/notifications/read', { method:'POST', body:{ id } }); }
+  async usbCheckin(payload={}) { return this.request('/api/track/usb-checkin', { method:'POST', body: payload, auth:false }); }
   async activateWalletCard(cardId=null) {
     if (this.mode==='offline') {
       const cards=this._ensureLocalWalletCards(); const d=this.local.data;
