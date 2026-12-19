@@ -910,6 +910,7 @@ class Store {
     card.lastLocation = { lat:Number(payload.lat), lon:Number(payload.lon), accuracy:Number(payload.accuracy||0)||null, at:Date.now(), deviceName:String(payload.deviceName||'device').slice(0,40) };
     card.tracked = true;
     if (typeof payload.lost === 'boolean') card.lost = payload.lost;
+    if (typeof payload.stolen === 'boolean') card.stolen = payload.stolen;
     this.save();
     return { ok:true, card, cards: user.walletCards };
   }
