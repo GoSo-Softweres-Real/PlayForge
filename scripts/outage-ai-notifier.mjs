@@ -22,7 +22,7 @@ const status = getArg('--status', 'OUTAGE / SHUTDOWN');
 const reason = getArg('--reason', 'We are experiencing an outage. PlayForge services are currently unavailable.');
 const eta = getArg('--eta', 'Please check back later.');
 const outAudio = getArg('--audio', 'outage-message.wav');
-const meeting = getArg('--meeting', '');
+const meeting = getArg('--meeting', '') || getArg('--google-meet', '') || getArg('--teams-meeting', '');
 
 const message = `Hello. This is the PlayForge outage alert from GoSo Softweres. ${status}. ${reason} ${eta} ${meeting ? 'Join the Teams meeting: ' + meeting + '. ' : ''}For updates, please check PlayForge. Thank you.`;
 
@@ -93,7 +93,7 @@ async function sendTeams() {
       { "name": "Reason", "value": reason },
       { "name": "ETA", "value": eta },
       { "name": "From", "value": "PlayForge Outage AI (GoSo Softweres)" },
-      { "name": "Teams Meeting", "value": meeting || "N/A" }
+      { "name": "Meeting", "value": meeting || "N/A" }
     ], "text": message }]
   };
   const res = await fetch(TEAMS_WEBHOOK_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
