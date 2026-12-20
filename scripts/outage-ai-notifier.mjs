@@ -24,7 +24,7 @@ const eta = getArg('--eta', 'Please check back later.');
 const outAudio = getArg('--audio', 'outage-message.wav');
 const meeting = getArg('--meeting', '') || getArg('--google-meet', '') || getArg('--teams-meeting', '');
 
-const message = `Hello. This is the PlayForge outage alert from GoSo Softweres. ${status}. ${reason} ${eta} ${meeting ? 'Join the Teams meeting: ' + meeting + '. ' : ''}For updates, please check PlayForge. Thank you.`;
+const message = `Hello. This is the PlayForge outage alert from GoSo Softweres. ${status}. ${reason} ${eta} ${meeting ? 'Join the meeting: ' + meeting + '. ' : ''}For updates, please check PlayForge. Thank you.`;
 
 async function generateVoice() {
   if (!GROQ_API_KEY) throw new Error('Missing GROQ_API_KEY');
