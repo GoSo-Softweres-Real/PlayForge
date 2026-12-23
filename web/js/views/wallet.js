@@ -252,7 +252,26 @@ function setTrackerMap(lat, lon, accuracy) {
 export async function renderWallet(root) {
   root.innerHTML = `<div class="page-head"><div><h1 class="page-title">PlayForge Wallet</h1><p class="page-sub">Forge Coins, Forge Points, gift codes, and cards.</p></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading wallet...</span></div></div>`;
   try {
-    const w = await api.wallet();
+    const params = new URLSearchParams((location.hash.split('?')[1] || '') + '&' + (location.search.replace(/^\?/, '') || ''));
+    const gosoPay = params.get('gosoPay');
+    const sessionId = params.get('session_id');
+    if (gosoPay === 'success' && sessionId) {
+      try {
+        const confirmed = await api.confirmGoSoPay(sessionId);
+        if (confirmed?.ok) {
+          if (confirmed.user) setUser(confirmed.user);
+          toast({ type: 'success', title: 'GoSo Pay complete', message: confirmed.alreadyFulfilled ? 'This payment was already added.' : `Added ${fmt(confirmed.fulfillment?.coins || 0)} Forge Coins to your ${confirmed.fulfillment?.target || 'wallet'}.`, icon: 'check' });
+          history.replaceState(null, '', location.pathname + location.search + '#/wallet');
+        }
+      } catch (e) {
+        notifyError(e);
+      }
+    } else if (gosoPay === 'cancel') {
+      toast({ type: 'info', title: 'GoSo Pay canceled', message: 'No money was charged.', icon: 'warn' });
+      history.replaceState(null, '', location.pathname + location.search + '#/wallet');
+    }
+
+    const [w, payCfg] = await Promise.all([api.wallet(), api.paymentsConfig().catch(() => ({ stripeEnabled: false, packs: [], brand: 'GoSo Pay' }))]);
     const cards = w.cards || [];
     const catalog = w.catalog || [];
     root.innerHTML = `
@@ -324,11 +343,29 @@ export async function renderWallet(root) {
               </div>`).join('') || '<div class="muted small">No USB cards yet.</div>'}
             </div>
             <div style="margin-top:16px">
-              <div class="muted small" style="margin-bottom:8px">Add to wallet</div>
+              <div class="muted small" style="margin-bottom:8px">Add real money with GoSo Pay</div>
+              <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end">
+                <label style="display:grid;gap:6px"><span class="muted small">Pack</span>
+                  <select id="goso-pack" class="input" style="min-width:220px">
+                    ${(payCfg.packs || []).map(p => `<option value="${esc(p.id)}" data-coins="${esc(String(p.coins))}" data-cents="${esc(String(p.amountCents))}">${esc(p.label)} — $${(Number(p.amountCents||0)/100).toFixed(2)}</option>`).join('') || '<option value="">No packs configured</option>'}
+                  </select>
+                </label>
+                <label style="display:grid;gap:6px"><span class="muted small">Add to</span>
+                  <select id="goso-target" class="input" style="min-width:140px">
+                    <option value="wallet">Wallet</option>
+                    <option value="bank">Bank</option>
+                  </select>
+                </label>
+                <button class="btn primary" id="goso-pay-btn">${icon('card',16)} Pay with GoSo Pay</button>
+              </div>
+              <div class="muted small" style="margin-top:8px">${payCfg.stripeEnabled ? 'Secure checkout powered by GoSo Pay.' : 'GoSo Pay is not configured on this server yet (set STRIPE_SECRET_KEY).'}</div>
+            </div>
+            <div style="margin-top:16px">
+              <div class="muted small" style="margin-bottom:8px">Add test/local credits (no real money)</div>
               <div class="row" style="gap:10px;flex-wrap:wrap">
                 <input id="add-coins" class="input" type="number" min="0" placeholder="Coins" style="max-width:140px" />
                 <input id="add-points" class="input" type="number" min="0" placeholder="Points" style="max-width:140px" />
-                <button class="btn primary" id="add-funds-btn">Add</button>
+                <button class="btn subtle" id="add-funds-btn">Add</button>
               </div>
             </div>
           </div>
@@ -535,6 +572,23 @@ export async function renderWallet(root) {
         await api.setCardProfile(name);
         toast({ type:'success', message:'USB card name saved.' });
         renderWallet(root);
+      } catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
+    });
+    root.querySelector('#goso-pay-btn')?.addEventListener('click', async (e) => {
+      const pack = root.querySelector('#goso-pack');
+      const opt = pack?.selectedOptions?.[0];
+      const coins = Number(opt?.dataset?.coins || 0);
+      const amountCents = Number(opt?.dataset?.cents || 0);
+      const target = root.querySelector('#goso-target')?.value || 'wallet';
+      if (!coins || !amountCents) return toast({ type:'warn', message:'Select a GoSo Pay pack.' });
+      setButtonLoading(e.currentTarget, true, 'Redirecting...');
+      try {
+        const r = await api.createGoSoPayCheckout({ target, coins, amountCents });
+        if (r?.url) {
+          window.location.href = r.url;
+          return;
+        }
+        throw new Error('GoSo Pay checkout URL missing.');
       } catch (err) { notifyError(err); setButtonLoading(e.currentTarget,false); }
     });
     root.querySelector('#add-funds-btn')?.addEventListener('click', async (e) => {

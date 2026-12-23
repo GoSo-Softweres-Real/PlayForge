@@ -800,39 +800,101 @@ function createApi({ store, realtime, config }) {
     res.json({ reports });
   });
 
-  // ---------- payments (Stripe config) ----------
+  // ---------- payments (GoSo Pay / Stripe) ----------
   router.get('/payments/config', (req, res) => {
     res.json({
+      provider: 'goso-pay',
+      brand: 'GoSo Pay',
       stripeEnabled: !!process.env.STRIPE_SECRET_KEY,
       publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || null,
-      currency: process.env.STRIPE_CURRENCY || 'usd'
+      currency: process.env.STRIPE_CURRENCY || 'usd',
+      packs: [
+        { id: 'coins_500', coins: 500, amountCents: 499, label: '500 Forge Coins' },
+        { id: 'coins_1200', coins: 1200, amountCents: 999, label: '1,200 Forge Coins' },
+        { id: 'coins_2500', coins: 2500, amountCents: 1999, label: '2,500 Forge Coins' },
+        { id: 'coins_7000', coins: 7000, amountCents: 4999, label: '7,000 Forge Coins' }
+      ]
     });
   });
 
   router.post('/payments/create-checkout-session', authUser, async (req, res) => {
-    if (!process.env.STRIPE_SECRET_KEY) return res.status(400).json({ error: 'Stripe is not configured. Set STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY.' });
-    // Minimal Stripe Checkout creation via REST API (no extra dependency).
+    if (!process.env.STRIPE_SECRET_KEY) return res.status(400).json({ error: 'GoSo Pay is not configured. Set STRIPE_SECRET_KEY (and optional STRIPE_PUBLISHABLE_KEY/STRIPE_CURRENCY).' });
     try {
-      const amount = Math.max(100, Math.min(50000, Number(req.body?.amountCents) || 500)); // cents
+      const target = req.body?.target === 'bank' ? 'bank' : 'wallet';
+      const coins = Math.max(100, Math.min(100000, Math.floor(Number(req.body?.coins) || 0)));
+      const amountCents = Math.max(100, Math.min(50000, Math.floor(Number(req.body?.amountCents) || 0)));
+      if (!coins || !amountCents) return res.status(400).json({ error: 'Choose a valid GoSo Pay pack.' });
+
+      const origin = req.headers.origin || 'http://localhost:3000';
+      const successBase = req.body?.successUrl || (origin + '/#/' + target + '?gosoPay=success');
+      const cancelBase = req.body?.cancelUrl || (origin + '/#/' + target + '?gosoPay=cancel');
+      const successUrl = successBase + (successBase.includes('?') ? '&' : '?') + 'session_id={CHECKOUT_SESSION_ID}&target=' + encodeURIComponent(target);
+      const cancelUrl = cancelBase + (cancelBase.includes('?') ? '&' : '?') + 'target=' + encodeURIComponent(target);
+
       const params = new URLSearchParams();
       params.set('mode', 'payment');
-      params.set('success_url', req.body?.successUrl || (req.headers.origin || 'http://localhost:3000') + '/#/wallet?paid=1');
-      params.set('cancel_url', req.body?.cancelUrl || (req.headers.origin || 'http://localhost:3000') + '/#/wallet?paid=0');
+      params.set('success_url', successUrl);
+      params.set('cancel_url', cancelUrl);
       params.set('line_items[0][price_data][currency]', process.env.STRIPE_CURRENCY || 'usd');
-      params.set('line_items[0][price_data][product_data][name]', 'PlayForge Coins Pack');
-      params.set('line_items[0][price_data][unit_amount]', String(amount));
+      params.set('line_items[0][price_data][product_data][name]', `GoSo Pay - ${coins} Forge Coins (${target})`);
+      params.set('line_items[0][price_data][unit_amount]', String(amountCents));
       params.set('line_items[0][quantity]', '1');
       params.set('metadata[userId]', req.user.id);
+      params.set('metadata[target]', target);
+      params.set('metadata[coins]', String(coins));
+      params.set('metadata[amountCents]', String(amountCents));
+      params.set('metadata[brand]', 'GoSo Pay');
+
       const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params
       });
       const data = await stripeRes.json();
-      if (!stripeRes.ok) return res.status(400).json({ error: data?.error?.message || 'Stripe error.' });
-      res.json({ ok: true, id: data.id, url: data.url });
+      if (!stripeRes.ok) return res.status(400).json({ error: data?.error?.message || 'GoSo Pay checkout failed.' });
+      res.json({ ok: true, id: data.id, url: data.url, provider: 'goso-pay' });
     } catch (err) {
-      res.status(500).json({ error: err.message || 'Stripe request failed.' });
+      res.status(500).json({ error: err.message || 'GoSo Pay request failed.' });
+    }
+  });
+
+  router.post('/payments/confirm', authUser, async (req, res) => {
+    if (!process.env.STRIPE_SECRET_KEY) return res.status(400).json({ error: 'GoSo Pay is not configured on this server.' });
+    try {
+      const sessionId = String(req.body?.sessionId || '').trim();
+      if (!sessionId) return res.status(400).json({ error: 'Missing session_id.' });
+
+      const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(sessionId), {
+        headers: { Authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY }
+      });
+      const session = await stripeRes.json();
+      if (!stripeRes.ok) return res.status(400).json({ error: session?.error?.message || 'Could not verify GoSo Pay session.' });
+
+      if (session.payment_status !== 'paid') {
+        return res.status(400).json({ error: 'Payment not completed yet.', paymentStatus: session.payment_status || 'unknown' });
+      }
+      if (String(session.metadata?.userId || '') !== String(req.user.id)) {
+        return res.status(403).json({ error: 'This payment session belongs to a different account.' });
+      }
+
+      const target = session.metadata?.target === 'bank' ? 'bank' : 'wallet';
+      const coins = Math.max(0, Math.floor(Number(session.metadata?.coins) || 0));
+      const amountCents = Math.max(0, Math.floor(Number(session.metadata?.amountCents || session.amount_total) || 0));
+      const currency = String(session.currency || process.env.STRIPE_CURRENCY || 'usd');
+
+      const result = store.fulfillGoSoPay(req.user.id, { sessionId, target, coins, amountCents, currency });
+      if (!result.ok) return res.status(400).json({ error: result.error || 'Could not fulfill payment.' });
+
+      res.json({
+        ok: true,
+        provider: 'goso-pay',
+        ...result,
+        wallet: store.walletFor(req.user.id),
+        bank: store.bankFor(req.user.id),
+        user: publicUser(store.getUser(req.user.id), { self: true, online: realtime?.isOnline(req.user.id) })
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message || 'GoSo Pay confirmation failed.' });
     }
   });
 

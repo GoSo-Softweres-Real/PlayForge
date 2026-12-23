@@ -565,6 +565,21 @@ class Api {
     }
     return this.request('/api/wallet/topup', { method:'POST', body:{ coins, points, note:'Wallet top up' } });
   }
+
+  async paymentsConfig() {
+    if (this.mode === 'offline') return { ok: false, stripeEnabled: false, brand: 'GoSo Pay', packs: [] };
+    return this.request('/api/payments/config');
+  }
+
+  async createGoSoPayCheckout({ target = 'wallet', coins = 0, amountCents = 0 } = {}) {
+    if (this.mode === 'offline') throw new ApiError('Connect to a PlayForge server to use GoSo Pay.');
+    return this.request('/api/payments/create-checkout-session', { method: 'POST', body: { target, coins, amountCents } });
+  }
+
+  async confirmGoSoPay(sessionId) {
+    if (this.mode === 'offline') throw new ApiError('Connect to a PlayForge server to confirm GoSo Pay.');
+    return this.request('/api/payments/confirm', { method: 'POST', body: { sessionId } });
+  }
   async setCardProfile(name, pin, password, cardId) {
     if (this.mode==='offline') {
       const cards=this._ensureLocalWalletCards(); const d=this.local.data;

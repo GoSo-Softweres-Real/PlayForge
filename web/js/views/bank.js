@@ -6,7 +6,24 @@ import { toast, notifyError, setButtonLoading } from '../ui.js';
 export async function renderBank(root) {
   root.innerHTML = `<div class="page-head"><div><h1 class="page-title">${icon('bank',22)} PlayForge Bank</h1><p class="page-sub">A GoSo Softweres bank for PlayForge — deposit, withdraw, transfer and manage your bank PIN.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn subtle" href="#/wallet">${icon('card',16)} Wallet</a><a class="btn ghost" href="#/market">${icon('card',16)} Market</a></div></div><div class="card"><div class="loading-state"><span class="spinner"></span><span>Loading PlayForge Bank...</span></div></div>`;
   try {
-    const data = await api.bank();
+    const params = new URLSearchParams((location.hash.split('?')[1] || '') + '&' + (location.search.replace(/^\?/, '') || ''));
+    const gosoPay = params.get('gosoPay');
+    const sessionId = params.get('session_id');
+    if (gosoPay === 'success' && sessionId) {
+      try {
+        const confirmed = await api.confirmGoSoPay(sessionId);
+        if (confirmed?.ok) {
+          if (confirmed.user) setUser(confirmed.user);
+          toast({ type: 'success', title: 'GoSo Pay complete', message: confirmed.alreadyFulfilled ? 'This payment was already added.' : `Added ${fmt(confirmed.fulfillment?.coins || 0)} Forge Coins to your ${confirmed.fulfillment?.target || 'bank'}.`, icon: 'check' });
+          history.replaceState(null, '', location.pathname + location.search + '#/bank');
+        }
+      } catch (e) { notifyError(e); }
+    } else if (gosoPay === 'cancel') {
+      toast({ type: 'info', title: 'GoSo Pay canceled', message: 'No money was charged.', icon: 'warn' });
+      history.replaceState(null, '', location.pathname + location.search + '#/bank');
+    }
+
+    const [data, payCfg] = await Promise.all([api.bank(), api.paymentsConfig().catch(() => ({ stripeEnabled: false, packs: [], brand: 'GoSo Pay' }))]);
     const b = data.bank || { balance: 0, transactions: [] };
     const tx = b.transactions || [];
     root.innerHTML = `
@@ -30,6 +47,19 @@ export async function renderBank(root) {
         </div>
       </div>
       <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+        <div class="card" style="border:1px solid #22c55e55">
+          <div class="section-head"><h2>${icon('card',16)} Add real money (GoSo Pay)</h2><span class="badge green">Real money</span></div>
+          <p class="muted small" style="margin-top:6px">Buy Forge Coins with GoSo Pay and deposit them directly into your PlayForge Bank.</p>
+          <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:end">
+            <label style="display:grid;gap:6px"><span class="muted small">Pack</span>
+              <select id="bank-goso-pack" class="input" style="min-width:220px">
+                ${(payCfg.packs || []).map(p => `<option value="${esc(p.id)}" data-coins="${esc(String(p.coins))}" data-cents="${esc(String(p.amountCents))}">${esc(p.label)} — $${(Number(p.amountCents||0)/100).toFixed(2)}</option>`).join('') || '<option value="">No packs configured</option>'}
+              </select>
+            </label>
+            <button class="btn primary" id="bank-goso-pay-btn">${icon('card',16)} Pay with GoSo Pay</button>
+          </div>
+          <div class="muted small" style="margin-top:8px">${payCfg.stripeEnabled ? 'Secure checkout powered by GoSo Pay. Coins are added to your bank after payment is confirmed.' : 'GoSo Pay is not configured on this server yet (set STRIPE_SECRET_KEY).'}</div>
+        </div>
         <div class="card">
           <div class="section-head"><h2>${icon('plus',16)} Deposit / Withdraw</h2></div>
           <p class="muted small" style="margin-top:6px">Deposit Forge Coins into your bank, or withdraw them back to your wallet.</p>
@@ -70,6 +100,17 @@ export async function renderBank(root) {
       setButtonLoading(btn, true);
       try { await fn(); } catch (err) { notifyError(err); }
       finally { setButtonLoading(btn, false); }
+    });
+
+    withBtn('#bank-goso-pay-btn', async () => {
+      const pack = root.querySelector('#bank-goso-pack');
+      const opt = pack?.selectedOptions?.[0];
+      const coins = Number(opt?.dataset?.coins || 0);
+      const amountCents = Number(opt?.dataset?.cents || 0);
+      if (!coins || !amountCents) throw new Error('Select a GoSo Pay pack.');
+      const r = await api.createGoSoPayCheckout({ target: 'bank', coins, amountCents });
+      if (r?.url) { window.location.href = r.url; return; }
+      throw new Error('GoSo Pay checkout URL missing.');
     });
 
     withBtn('#bank-deposit', async () => {

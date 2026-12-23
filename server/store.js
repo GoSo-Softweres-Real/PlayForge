@@ -1028,6 +1028,50 @@ class Store {
     n.read = true; this.save(); return { ok:true };
   }
 
+  _paymentsDb() {
+    this.data.payments = this.data.payments || { fulfilled: {} };
+    this.data.payments.fulfilled = this.data.payments.fulfilled || {};
+    return this.data.payments;
+  }
+
+  isPaymentFulfilled(sessionId) {
+    if (!sessionId) return false;
+    const db = this._paymentsDb();
+    return !!db.fulfilled[String(sessionId)];
+  }
+
+  fulfillGoSoPay(userId, { sessionId, target = 'wallet', coins = 0, amountCents = 0, currency = 'usd' } = {}) {
+    const user = this.getUser(userId);
+    if (!user) return { ok: false, error: 'User not found.' };
+    sessionId = String(sessionId || '').trim();
+    if (!sessionId) return { ok: false, error: 'Missing payment session.' };
+    const db = this._paymentsDb();
+    if (db.fulfilled[sessionId]) {
+      return { ok: true, alreadyFulfilled: true, fulfillment: db.fulfilled[sessionId], coins: user.coins || 0, bank: user.bank || { balance: 0, transactions: [] } };
+    }
+    coins = Math.max(0, Math.min(100000, Math.floor(Number(coins) || 0)));
+    amountCents = Math.max(0, Math.floor(Number(amountCents) || 0));
+    const normalizedTarget = target === 'bank' ? 'bank' : 'wallet';
+    if (!coins) return { ok: false, error: 'Invalid coin amount.' };
+
+    if (normalizedTarget === 'bank') {
+      user.bank = user.bank || { balance: 0, pin: '', transactions: [] };
+      user.bank.transactions = user.bank.transactions || [];
+      user.bank.balance = (user.bank.balance || 0) + coins;
+      user.bank.transactions.unshift({ type: 'deposit', amount: coins, at: Date.now(), note: `GoSo Pay deposit (${currency.toUpperCase()} ${(amountCents / 100).toFixed(2)})`, source: 'goso-pay', sessionId });
+      user.bank.transactions = user.bank.transactions.slice(0, 100);
+      this.addWalletTx(user, 'earn', coins, 'coins', `GoSo Pay added to bank (${currency.toUpperCase()} ${(amountCents / 100).toFixed(2)})`);
+    } else {
+      user.coins = (user.coins || 0) + coins;
+      this.addWalletTx(user, 'earn', coins, 'coins', `GoSo Pay purchase (${currency.toUpperCase()} ${(amountCents / 100).toFixed(2)})`);
+    }
+
+    const fulfillment = { sessionId, userId, target: normalizedTarget, coins, amountCents, currency, at: Date.now(), provider: 'stripe', brand: 'GoSo Pay' };
+    db.fulfilled[sessionId] = fulfillment;
+    this.save();
+    return { ok: true, alreadyFulfilled: false, fulfillment, coins: user.coins || 0, bank: user.bank || { balance: 0, transactions: [] } };
+  }
+
   bankFor(userId) {
     const user = this.getUser(userId);
     if (!user) return null;

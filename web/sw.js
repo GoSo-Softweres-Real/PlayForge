@@ -1,8 +1,8 @@
-﻿/* PlayForge service worker
+/* PlayForge service worker
  * Provides installability and resilient offline loading for the arcade shell.
  * API and Socket.IO requests always go to the network.
  */
-const VERSION = 'playforge-v2.7.3';
+const VERSION = 'playforge-v2.7.4';
 const SHELL_CACHE = VERSION + '-shell';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
